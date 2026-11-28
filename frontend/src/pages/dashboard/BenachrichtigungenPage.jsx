@@ -1,34 +1,25 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getNotifications, readAllNotifications, readNotification } from '../../api/api.js';
+import { useApi } from '../../hooks/useApi.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 
 const dateFormat = new Intl.DateTimeFormat('de-DE');
 
 export default function BenachrichtigungenPage() {
-    const [reminders, setReminders] = useState([]);
-    const [notifications, setNotifications] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const { data, setData, loading, error } = useApi(getNotifications);
+    const { reminders = [], notifications = [] } = data ?? {};
     const navigate = useNavigate();
-
-    useEffect(() => {
-        getNotifications()
-            .then((data) => {
-                setReminders(data.reminders);
-                setNotifications(data.notifications);
-            })
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, []);
 
     const hasUnread = notifications.some((n) => !n.read_at);
 
     function markRead(ids) {
         const now = new Date().toISOString();
-        setNotifications((current) =>
-            current.map((n) => (ids.includes(n.id) && !n.read_at ? { ...n, read_at: now } : n)),
-        );
+        setData((current) => ({
+            ...current,
+            notifications: current.notifications.map((n) =>
+                ids.includes(n.id) && !n.read_at ? { ...n, read_at: now } : n,
+            ),
+        }));
     }
 
     async function handleOpen(notification) {

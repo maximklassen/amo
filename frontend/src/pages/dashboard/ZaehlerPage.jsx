@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { addMeterReading, getMyMeters } from '../../api/api.js';
+import { useApi } from '../../hooks/useApi.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 import ConsumptionChart from './components/ConsumptionChart.jsx';
 
@@ -120,16 +121,7 @@ function MeterSection({ config, meter, onSaved }) {
 }
 
 export default function ZaehlerPage() {
-    const [meters, setMeters] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        getMyMeters()
-            .then(setMeters)
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, []);
+    const { data: meters, setData: setMeters, loading, error } = useApi(getMyMeters);
 
     function handleSaved(updated) {
         setMeters((current) => current.map((m) => (m.id === updated.id ? updated : m)));
