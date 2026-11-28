@@ -10,6 +10,8 @@ SET
 USE kleingarten;
 
 -- Reihenfolge wegen Fremdschlüsseln: abhängige Tabellen zuerst löschen
+DROP TABLE IF EXISTS notifications;
+
 DROP TABLE IF EXISTS invoice_items;
 
 DROP TABLE IF EXISTS invoices;
@@ -202,6 +204,24 @@ CREATE TABLE
     unit_price DECIMAL(10, 2) NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
     CONSTRAINT fk_invoice_items_invoice FOREIGN KEY (invoice_id) REFERENCES invoices (id) ON DELETE CASCADE
+  ) ENGINE = InnoDB;
+
+-- ------------------------------------------------------------
+-- Benachrichtigungen (Ereignisse: neue Rechnung, Aufgabe, Bemerkung).
+-- Erinnerungen (fällige Rechnungen, anstehende Aufgaben) werden nicht gespeichert,
+-- sondern beim Abruf berechnet. read_at NULL = ungelesen.
+-- ------------------------------------------------------------
+CREATE TABLE
+  notifications (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    title VARCHAR(150) NOT NULL,
+    body TEXT NULL,
+    link VARCHAR(255) NULL,
+    read_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    INDEX idx_notifications_user (user_id, read_at)
   ) ENGINE = InnoDB;
 
 -- ------------------------------------------------------------

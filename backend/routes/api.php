@@ -7,6 +7,7 @@ use App\Controllers\HealthController;
 use App\Controllers\InvoiceController;
 use App\Controllers\MetersController;
 use App\Controllers\ProfileController;
+use App\Controllers\NotificationController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
 use App\Http\Middleware\PaechterMiddleware;
@@ -34,6 +35,9 @@ return static function (Router $router): void {
             $r->post('/zaehler/{id:\d+}/readings', [MetersController::class, 'addMeterReading']);
             $r->get('/rechnungen', [InvoiceController::class, 'getInvoices']);
             $r->get('/rechnungen/{id:\d+}', [InvoiceController::class, 'getInvoice']);
+            $r->get('/benachrichtigungen', [NotificationController::class, 'getNotifications']);
+            $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
+            $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
         });
 
         // Eigene Daten: nur angemeldet

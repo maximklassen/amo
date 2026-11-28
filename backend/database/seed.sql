@@ -232,6 +232,15 @@ INSERT INTO invoice_items (invoice_id, description, quantity, unit, unit_price, 
 (2, 'Wasser',            40.30, 'm³',  2.50, 100.75);
 
 -- ------------------------------------------------------------
+-- Benachrichtigungen für Anna Schulz (2 ungelesen, 2 gelesen)
+-- ------------------------------------------------------------
+INSERT INTO notifications (user_id, title, body, link, read_at, created_at) VALUES
+(3, 'Neue Rechnung 2025-003', 'Betrag: 212,25 €, fällig am 01.12.2025.', '/mein-garten/rechnungen', '2025-11-03 09:12:00', '2025-11-01 08:00:00'),
+(3, 'Neuer Arbeitseinsatz: Laub sammeln', 'Helfer gesucht, bitte in der Gemeinschaftsarbeit anmelden.', '/gemeinschaft', '2026-10-16 18:40:00', '2026-10-15 10:00:00'),
+(3, 'Bemerkung zur Begehung', 'Die Hecke an der Wegseite ist höher als 1,25 m. Bitte bis Ende November schneiden.', NULL, NULL, '2026-10-28 14:30:00'),
+(3, 'Neue Rechnung 2026-003', 'Betrag: 205,75 €, fällig am 01.12.2026.', '/mein-garten/rechnungen', NULL, '2026-11-01 08:00:00');
+
+-- ------------------------------------------------------------
 -- Gemeinschaftsarbeit: Aufgaben (angelegt vom ersten Vorstand)
 -- Termine relativ zum Importdatum, damit sie immer in der Zukunft liegen.
 -- ------------------------------------------------------------
