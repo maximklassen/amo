@@ -353,3 +353,81 @@
         display: none;
     }
 }
+
+/* Benachrichtigungen */
+
+.notifications {
+    display: grid;
+    gap: 8px;
+}
+
+.notifications + .notifications {
+    margin-top: 32px;
+}
+
+.notifications h3 {
+    font-size: 1rem;
+    margin-bottom: 4px;
+}
+
+.reminder,
+.notification {
+    display: flex;
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-card);
+    font: inherit;
+    color: var(--color-text-muted);
+    text-align: left;
+    cursor: pointer;
+}
+
+.reminder {
+    flex-direction: column;
+    border-left: 4px solid var(--color-warning);
+    background: #fffbeb;
+}
+
+.reminder strong {
+    color: var(--color-text);
+}
+
+.reminder--urgent {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+}
+
+.notification {
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.notification:hover,
+.reminder:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.notification__text {
+    display: flex;
+    flex-direction: column;
+}
+
+.notification strong {
+    font-weight: 500;
+}
+
+.notification--unread {
+    border-left: 4px solid var(--color-primary);
+    color: var(--color-text);
+}
+
+.notification--unread strong {
+    font-weight: 700;
+}
+
+.notification time {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+}

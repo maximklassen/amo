@@ -118,3 +118,7 @@ export const addMeterReading = (meterId, value) =>
 
 export const getInvoice = (invoiceId) => get(`mein-garten/rechnungen/${invoiceId}`);
 export const getInvoices = () => get('mein-garten/rechnungen');
+
+export const getNotifications = () => get('mein-garten/benachrichtigungen');
+export const readNotification = (id) => put(`mein-garten/benachrichtigungen/${id}/read`);
+export const readAllNotifications = () => put('mein-garten/benachrichtigungen/read');
