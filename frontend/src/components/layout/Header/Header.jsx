@@ -1,13 +1,16 @@
+import { useModal } from '@/context/ModalContext.jsx';
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LogIn, UserPlus, Menu, X, Leaf } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth.js';
-import styles from '../Header/Header.module.css';
+import styles from './Header.module.css';
 
 export default function Header () {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const { openRegister } = useModal();
 
   const handleLogout = () => {
     logout();
@@ -36,7 +39,7 @@ export default function Header () {
         {/* Desktop Navigation */}
         <nav className={styles.nav}>
           {!user ? (
-            /* Публічне меню */
+            /* Public menu */
             <>
               <NavLink
                 to="/"
@@ -64,7 +67,7 @@ export default function Header () {
               </NavLink>
             </>
           ) : (
-            /* Меню після входу */
+            /* Menu after logging in */
             <>
               <NavLink
                 to="/dashboard"
@@ -102,7 +105,7 @@ export default function Header () {
           )}
         </nav>
 
-        {/* Auth кнопки */}
+        {/* Auth buttons */}
         <div className={styles.actions}>
           {!user ? (
             <>
@@ -110,10 +113,10 @@ export default function Header () {
                 <LogIn size={18} strokeWidth={2} />
                 <span>Anmelden</span>
               </NavLink>
-              <NavLink to="/register" className={styles.btnRegister}>
+              <button onClick={openRegister} className={styles.btnRegister}>
                 <UserPlus size={18} strokeWidth={2} />
                 <span>Registrieren</span>
-              </NavLink>
+              </button>
             </>
           ) : (
             <div className={styles.userMenu}>
@@ -130,7 +133,7 @@ export default function Header () {
           )}
         </div>
 
-        {/* Burger для мобільних */}
+        {/* Burger menu */}
         <button
           className={styles.burger}
           onClick={() => setMenuOpen(!menuOpen)}
@@ -141,7 +144,7 @@ export default function Header () {
 
       </div>
 
-      {/* Мобільне меню */}
+      {/* Mobile menu */}
       {menuOpen && (
         <div className={styles.mobileMenu}>
           {!user ? (
