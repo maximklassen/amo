@@ -91,11 +91,8 @@ abstract class ApiTestCase extends AuthTestCase
         $container->instance(Session::class, $this->session);
         $container->instance(ArraySession::class, $this->session);
         $config = new Config(['auth' => [
-            'bcrypt_cost' => 4,
-            'password_min_length' => 8,
-            'max_failed_per_email' => 5,
-            'max_failed_per_ip' => 20,
-            'lockout_minutes' => 15,
+            'bcrypt_cost' => 4, 'password_min_length' => 8,
+            'max_failed_per_email' => 5, 'max_failed_per_ip' => 20, 'lockout_minutes' => 15,
             'session' => ['idle_minutes' => 120],
         ], 'app' => ['debug' => true]]);
         $container->instance(Config::class, $config);

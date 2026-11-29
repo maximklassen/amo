@@ -1,0 +1,44 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding-top: 16px;
+  margin-top: 8px;
+  border-top: 1px solid rgba(15, 31, 23, 0.1);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 2px solid transparent;
+}
+
+.swatch_frei       { background: var(--parcel-frei);       border-color: var(--parcel-frei-stroke); }
+.swatch_verpachtet { background: var(--parcel-verpachtet); border-color: var(--parcel-verpachtet-stroke); }
+.swatch_gekuendigt { background: var(--parcel-gekuendigt); border-color: var(--parcel-gekuendigt-stroke); }
+
+.swatchMine {
+  background: transparent;
+  border: 3px solid var(--color-text);
+}
+
+.count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-bg);
+  color: rgba(15, 31, 23, 0.7);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
