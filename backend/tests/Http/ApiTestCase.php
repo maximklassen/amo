@@ -48,7 +48,11 @@ abstract class ApiTestCase extends AuthTestCase
     /** Legt ein Konto an und meldet über die API an. @return string CSRF-Token nach dem Login */
     protected function loginAs(string $role, string $email = 'u@example.de', string $password = 'geheim123'): string
     {
-        $this->insertUser($email, $password, $role);
+        // Konto nur anlegen, wenn der Test es nicht schon selbst angelegt hat
+        if ((int) $this->db->scalar('SELECT COUNT(*) FROM users WHERE email = :e', ['e' => $email]) === 0) {
+            $this->insertUser($email, $password, $role);
+        }
+
         [, $body] = $this->call('POST', '/api/auth/login', ['email' => $email, 'password' => $password], $this->csrfToken());
 
         return $body['response']['csrf_token'];
@@ -62,6 +66,13 @@ abstract class ApiTestCase extends AuthTestCase
      */
     protected function call(string $method, string $path, ?array $json = null, ?string $csrfToken = null): array
     {
+        // "/api/parcels?status=frei" -> Pfad und Query-Parameter getrennt (wie bei einer echten Anfrage)
+        $query = [];
+        if (str_contains($path, '?')) {
+            [$path, $queryString] = explode('?', $path, 2);
+            parse_str($queryString, $query);
+        }
+
         $headers = [];
         $raw = '';
 
@@ -80,8 +91,11 @@ abstract class ApiTestCase extends AuthTestCase
         $container->instance(Session::class, $this->session);
         $container->instance(ArraySession::class, $this->session);
         $config = new Config(['auth' => [
-            'bcrypt_cost' => 4, 'password_min_length' => 8,
-            'max_failed_per_email' => 5, 'max_failed_per_ip' => 20, 'lockout_minutes' => 15,
+            'bcrypt_cost' => 4,
+            'password_min_length' => 8,
+            'max_failed_per_email' => 5,
+            'max_failed_per_ip' => 20,
+            'lockout_minutes' => 15,
             'session' => ['idle_minutes' => 120],
         ], 'app' => ['debug' => true]]);
         $container->instance(Config::class, $config);
@@ -91,7 +105,7 @@ abstract class ApiTestCase extends AuthTestCase
         (require dirname(__DIR__, 2) . '/routes/api.php')($router);
 
         $kernel = new Kernel($container, $router, new Logger($this->logFile), $config);
-        $response = $kernel->handle(new Request($method, $path, headers: $headers, rawBody: $raw, ip: '10.0.0.1'));
+        $response = $kernel->handle(new Request($method, $path, query: $query, headers: $headers, rawBody: $raw, ip: '10.0.0.1'));
 
         return [$response->status(), json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR)];
     }
