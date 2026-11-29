@@ -3,32 +3,10 @@ import { addMeterReading, getMyMeters } from '../../api/api.js';
 import { useApi } from '../../hooks/useApi.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 import ConsumptionChart from './components/ConsumptionChart.jsx';
-
-const TYPES = [
-    { type: 'strom', title: 'Strom', icon: '⚡', unit: 'kWh' },
-    { type: 'wasser', title: 'Wasser', icon: '💧', unit: 'm³' },
-];
+import { METER_TYPES, toYearlyConsumption } from './meters.js';
 
 const dateFormat = new Intl.DateTimeFormat('de-DE');
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
-
-// Verbrauch je Jahr: jeder Zeitraum zwischen zwei Ständen zählt zum Jahr seines Enddatums
-function toYearlyConsumption(readings) {
-    const years = [];
-    readings.slice(1).forEach((reading, i) => {
-        const year = reading.read_at.slice(0, 4);
-        const consumption = reading.value - readings[i].value;
-        const last = years.at(-1);
-
-        if (last?.year === year) {
-            last.to = reading.read_at;
-            last.consumption += consumption;
-        } else {
-            years.push({ year, from: readings[i].read_at, to: reading.read_at, consumption });
-        }
-    });
-    return years;
-}
 
 function ReadingForm({ meter, unit, onSaved }) {
     const [value, setValue] = useState('');
@@ -134,7 +112,7 @@ export default function ZaehlerPage() {
             {error && <p className="reading-form__error">{error}</p>}
             {!loading && !error && (
                 <div className="meters">
-                    {TYPES.map((config) => (
+                    {METER_TYPES.map((config) => (
                         <MeterSection
                             key={config.type}
                             config={config}

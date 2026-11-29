@@ -1,11 +1,16 @@
-import { Outlet } from 'react-router-dom';
-import DashboardSidebar from './DashboardSidebar.jsx';
+import { Link, Outlet, useMatch } from 'react-router-dom';
 import './Dashboard.css';
 
 export default function DashboardLayout() {
+    const isOverview = useMatch('/mein-garten');
+
     return (
         <div className="dashboard container">
-            <DashboardSidebar />
+            {!isOverview && (
+                <Link className="dashboard__back" to="/mein-garten">
+                    ← Übersicht
+                </Link>
+            )}
             <section className="dashboard__content">
                 <Outlet />
             </section>
