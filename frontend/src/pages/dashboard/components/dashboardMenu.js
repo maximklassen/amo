@@ -5,5 +5,5 @@ export const dashboardMenu = [
     { path: '',           label: 'Übersicht',  icon: '🏡' },
     { path: 'zaehler',    label: 'Zähler',     icon: '💧' },
     { path: 'rechnungen', label: 'Rechnungen', icon: '🧾' },
-    { path: 'begehung',   label: 'Begehung',   icon: '📋' },
+    { path: 'benachrichtigungen', label: 'Benachrichtigungen', icon: '🔔' },
 ];

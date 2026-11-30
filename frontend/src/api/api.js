@@ -113,10 +113,14 @@ export const deleteUser = (id) => del(`users/${id}`);
 
 //Zähler
 
-// Erwartete Antwort von GET mein-garten/zaehler (Endpoint ist im Backend noch offen):
-// [{ id, type: 'strom' | 'wasser', number, parcel_number,
-//    readings: [{ id, read_at: 'YYYY-MM-DD', value }] }]   // readings aufsteigend nach Datum
+
 export const getMyMeters = () => get('mein-garten/zaehler');
-// Neuer Stand mit heutigem Datum; Antwort: der aktualisierte Zähler (Format wie oben)
 export const addMeterReading = (meterId, value) =>
     post(`mein-garten/zaehler/${meterId}/readings`, { value });
+
+export const getInvoice = (invoiceId) => get(`mein-garten/rechnungen/${invoiceId}`);
+export const getInvoices = () => get('mein-garten/rechnungen');
+
+export const getNotifications = () => get('mein-garten/benachrichtigungen');
+export const readNotification = (id) => put(`mein-garten/benachrichtigungen/${id}/read`);
+export const readAllNotifications = () => put('mein-garten/benachrichtigungen/read');

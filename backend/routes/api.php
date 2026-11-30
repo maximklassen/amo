@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
-use App\Controllers\DashboardController;
 use App\Controllers\HealthController;
+use App\Controllers\InvoiceController;
+use App\Controllers\MetersController;
 use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
+use App\Controllers\NotificationController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
 use App\Http\Middleware\PaechterMiddleware;
@@ -30,8 +32,13 @@ return static function (Router $router): void {
         });
 
         $r->group('/mein-garten', [PaechterMiddleware::class], function (Router $r): void {
-            $r->get('/zaehler', [DashboardController::class, 'getMeters']);
-            $r->post('/zaehler/{id:\d+}/readings', [DashboardController::class, 'addMeterReading']);
+            $r->get('/zaehler', [MetersController::class, 'getMeters']);
+            $r->post('/zaehler/{id:\d+}/readings', [MetersController::class, 'addMeterReading']);
+            $r->get('/rechnungen', [InvoiceController::class, 'getInvoices']);
+            $r->get('/rechnungen/{id:\d+}', [InvoiceController::class, 'getInvoice']);
+            $r->get('/benachrichtigungen', [NotificationController::class, 'getNotifications']);
+            $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
+            $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
         });
 
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
