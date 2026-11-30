@@ -1,9 +1,7 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useModal } from '@/context/ModalContext.jsx';
 import Modal from '@/components/ui/Modal.jsx';
 import RegisterForm from '@/pages/auth/RegisterForm.jsx';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import ProtectedRoute from '@/components/shared/ProtectedRoute.jsx';
 
 import ProtectedRoute from '@/components/shared/ProtectedRoute.jsx';
 import Header from '@/components/layout/Header/Header.jsx';
