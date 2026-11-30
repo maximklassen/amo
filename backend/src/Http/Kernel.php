@@ -11,6 +11,7 @@ use App\Support\Logger;
 use Closure;
 use JsonSerializable;
 use LogicException;
+use PhpParser\Token;
 use Throwable;
 
 /**
@@ -34,13 +35,40 @@ final class Kernel
 
     public function handle(Request $request): Response
     {
+        if ($request->method === 'OPTIONS') {
+            return new Response(
+                '',
+                204,
+                [
+                    'Access-Control-Allow-Origin' => 'http://localhost:5173',
+                    'Access-Control-Allow-Credentials' => 'true',
+                    'Access-Control-Allow-Headers' 
+                    => 'Content-Type, X-CSRF-Token, Authorization',
+                    'Access-Control-Allow-Methods' => 
+                    'GET, POST, PUT, PATCH, DELETE, OPTIONS', 
+                ]
+            );
+        }
         try {
             $match = $this->router->match($request->method, $request->path);
             $request->setRouteParams($match->params);
 
             $core = fn (Request $request): Response => $this->callHandler($match->handler, $request);
 
-            return $this->runMiddleware($match->middleware, $request, $core);
+            $response = $this->runMiddleware($match->middleware, $request, $core);
+
+            return new Response(
+            $response->body(),
+            $response->status(),
+            $response->headers() + [
+                'Access-Control-Allow-Origin' => 'http://localhost:5173',
+                'Access-Control-Allow-Credentials' => 'true',
+                'Access-Control-Allow-Headers' 
+                => 'Content-Type, X-CSRF-Token, Authorization',
+                'Access-Control-Allow-Methods' => 
+                'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+                ]
+            );
         } catch (HttpException $e) {
             return $this->errorResponse($e->getStatus(), $e->getMessage(), $e->getHeaders(), [], $e->getErrors());
         } catch (Throwable $e) {
