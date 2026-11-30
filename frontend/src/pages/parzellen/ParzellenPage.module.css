@@ -1,0 +1,49 @@
+/* Farben der Status: werden von Karte, Legende und Detailkarte gemeinsam genutzt */
+.page {
+  --parcel-frei: #b7e4c7;
+  --parcel-frei-stroke: #40916c;
+  --parcel-verpachtet: #2d6a4f;
+  --parcel-verpachtet-stroke: #1b4332;
+  --parcel-gekuendigt: #fbbf24;
+  --parcel-gekuendigt-stroke: #b45309;
+
+  padding: 40px 0 72px;
+}
+
+.intro {
+  margin-bottom: 28px;
+}
+
+.intro p {
+  max-width: 640px;
+  margin-top: 10px;
+  color: rgba(15, 31, 23, 0.7);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+.mapCard {
+  padding: 24px;
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.loading {
+  padding: 24px 0;
+  color: rgba(15, 31, 23, 0.65);
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .page { padding: 24px 0 56px; }
+  .mapCard { padding: 14px; }
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AuthController;
 use App\Controllers\DashboardController;
 use App\Controllers\HealthController;
+use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
@@ -32,6 +33,11 @@ return static function (Router $router): void {
             $r->get('/zaehler', [DashboardController::class, 'getMeters']);
             $r->post('/zaehler/{id:\d+}/readings', [DashboardController::class, 'addMeterReading']);
         });
+
+        // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
+        $r->get('/parcels', [ParcelController::class, 'index']);
+        $r->get('/parcels/{id:\d+}', [ParcelController::class, 'show']);
+
 
         // Eigene Daten: nur angemeldet
         $r->group('/profile', [AuthMiddleware::class], function (Router $r): void {
