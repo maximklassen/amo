@@ -6,6 +6,7 @@ use App\Controllers\AuthController;
 use App\Controllers\HealthController;
 use App\Controllers\InvoiceController;
 use App\Controllers\MetersController;
+use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
 use App\Controllers\NotificationController;
 use App\Http\Middleware\AuthMiddleware;
@@ -39,6 +40,11 @@ return static function (Router $router): void {
             $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
             $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
         });
+
+        // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
+        $r->get('/parcels', [ParcelController::class, 'index']);
+        $r->get('/parcels/{id:\d+}', [ParcelController::class, 'show']);
+
 
         // Eigene Daten: nur angemeldet
         $r->group('/profile', [AuthMiddleware::class], function (Router $r): void {

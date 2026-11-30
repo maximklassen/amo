@@ -1,0 +1,59 @@
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+}
+
+.parcel {
+  stroke-width: 2;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: filter var(--transition-fast), opacity var(--transition-fast);
+}
+
+.parcel:hover {
+  filter: brightness(0.93);
+}
+
+.parcel:focus {
+  outline: none;
+}
+
+.parcel:focus-visible {
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
+/* Farben je Status (Variablen: siehe ParzellenPage.module.css) */
+.status_frei       { fill: var(--parcel-frei);       stroke: var(--parcel-frei-stroke); }
+.status_verpachtet { fill: var(--parcel-verpachtet); stroke: var(--parcel-verpachtet-stroke); }
+.status_gekuendigt { fill: var(--parcel-gekuendigt); stroke: var(--parcel-gekuendigt-stroke); }
+
+/* Eigene Parzelle: dicker, dunkler Rand */
+.mine {
+  stroke: var(--color-text);
+  stroke-width: 4;
+}
+
+.selection {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.label {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+  fill: var(--color-text);
+}
+
+.label_verpachtet {
+  fill: #ffffff;
+}

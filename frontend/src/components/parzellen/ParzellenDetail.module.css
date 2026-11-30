@@ -1,0 +1,126 @@
+.card {
+  padding: 28px;
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  color: rgba(15, 31, 23, 0.6);
+  padding: 40px 28px;
+}
+
+.empty h3 {
+  color: var(--color-text);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kicker {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(15, 31, 23, 0.55);
+}
+
+.number {
+  font-size: 2.75rem;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+.status {
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+}
+
+.status_frei       { background: var(--parcel-frei);       border-color: var(--parcel-frei-stroke);       color: var(--color-text); }
+.status_verpachtet { background: var(--parcel-verpachtet); border-color: var(--parcel-verpachtet-stroke); color: #ffffff; }
+.status_gekuendigt { background: var(--parcel-gekuendigt); border-color: var(--parcel-gekuendigt-stroke); color: var(--color-text); }
+
+.mine {
+  margin-top: 14px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg);
+  border-left: 4px solid var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.size {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(15, 31, 23, 0.1);
+}
+
+.size dt {
+  font-weight: 500;
+  color: rgba(15, 31, 23, 0.7);
+}
+
+.size dd {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.features {
+  display: flex;
+  flex-direction: column;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(15, 31, 23, 0.1);
+}
+
+.featureLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.yes,
+.no {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.yes { color: var(--color-success); }
+.no  { color: rgba(15, 31, 23, 0.45); }
+
+.tenant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 0.9375rem;
+  color: var(--color-text);
+}
