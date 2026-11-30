@@ -9,8 +9,14 @@ export class ApiError extends Error{
     }
 }
 
+
 async function request(endpoint, {body, headers, ...rest} = {}) {
-    const response = await fetch(BASE_URL + endpoint, {
+
+console.log('BASE_URL:', BASE_URL);
+console.log('endpoint:', endpoint);
+console.log('FULL URL:', `${BASE_URL}${endpoint}`);
+
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...rest,
         headers: {
             'Content-Type': 'application/json',

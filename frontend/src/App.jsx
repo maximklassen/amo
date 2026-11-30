@@ -3,7 +3,6 @@ import { useModal } from '@/context/ModalContext.jsx';
 import Modal from '@/components/ui/Modal.jsx';
 import RegisterForm from '@/pages/auth/RegisterForm.jsx';
 
-import ProtectedRoute from '@/components/shared/ProtectedRoute.jsx';
 import Header from '@/components/layout/Header/Header.jsx';
 import Footer from '@/components/layout/Footer/Footer.jsx';
 
@@ -11,7 +10,6 @@ import StartseitePage     from '@/pages/public/StartseitePage/StartseitePage.jsx
 import UeberUnsPage       from '@/pages/public/UeberUnsPage.jsx';
 import KontaktPage        from '@/pages/public/KontaktPage.jsx';
 import LoginPage          from '@/pages/auth/LoginPage.jsx';
-import RegisterPage       from '@/pages/auth/RegisterPage.jsx';
 import DashboardLayout    from '@/pages/dashboard/components/DashboardLayout.jsx';
 import DashboardPage      from '@/pages/dashboard/DashboardPage.jsx';
 import ZaehlerPage        from '@/pages/dashboard/ZaehlerPage.jsx';
