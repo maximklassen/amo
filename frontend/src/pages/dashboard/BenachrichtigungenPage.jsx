@@ -1,19 +1,10 @@
-import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../hooks/useNotifications.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 
 const dateFormat = new Intl.DateTimeFormat('de-DE');
 
 export default function BenachrichtigungenPage() {
-    const { reminders, notifications, loading, error, markRead, markAllRead } = useNotifications();
-    const navigate = useNavigate();
-
-    const hasUnread = notifications.some((n) => !n.read_at);
-
-    async function handleOpen(notification) {
-        if (!notification.read_at) await markRead(notification.id);
-        if (notification.link) navigate(notification.link);
-    }
+    const { reminders, notifications, count, loading, error, openItem, markAllRead } = useNotifications();
 
     async function handleReadAll() {
         await markAllRead();
@@ -22,7 +13,7 @@ export default function BenachrichtigungenPage() {
     return (
         <>
             <DashboardPageHeader title="Benachrichtigungen" subtitle="Erinnerungen und Neuigkeiten zu deinem Garten.">
-                {hasUnread && (
+                {count > 0 && (
                     <button className="btn btn--outline btn--sm" type="button" onClick={handleReadAll}>
                         Alle als gelesen markieren
                     </button>
@@ -39,8 +30,8 @@ export default function BenachrichtigungenPage() {
                         <button
                             key={i}
                             type="button"
-                            className={`reminder ${reminder.urgent ? 'reminder--urgent' : ''}`}
-                            onClick={() => reminder.link && navigate(reminder.link)}
+                            className={`reminder ${reminder.urgent ? 'reminder--urgent' : ''} ${reminder.read ? 'reminder--read' : ''}`}
+                            onClick={() => openItem(reminder)}
                         >
                             <strong>{reminder.title}</strong>
                             <span>{reminder.body}</span>
@@ -58,7 +49,7 @@ export default function BenachrichtigungenPage() {
                             key={n.id}
                             type="button"
                             className={`notification ${n.read_at ? '' : 'notification--unread'}`}
-                            onClick={() => handleOpen(n)}
+                            onClick={() => openItem(n)}
                         >
                             <span className="notification__text">
                                 <strong>{n.title}</strong>

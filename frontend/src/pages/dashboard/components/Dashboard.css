@@ -193,9 +193,13 @@
     color: var(--color-text-muted);
 }
 
-.overview-list__urgent {
-    color: #dc2626;
-    font-weight: 600;
+.notifications--compact {
+    margin-top: 8px;
+}
+
+.notifications--compact button {
+    padding: 8px 12px;
+    font-size: 0.9375rem;
 }
 
 /* Rechnungen */
@@ -410,6 +414,16 @@
 .reminder--urgent {
     border-left-color: #dc2626;
     background: #fef2f2;
+}
+
+.reminder--read {
+    border-left: 1px solid var(--color-border);
+    background: var(--color-bg-card);
+}
+
+.reminder--read strong {
+    font-weight: 500;
+    color: inherit;
 }
 
 .notification {

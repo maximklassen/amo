@@ -75,19 +75,30 @@ function InvoicesSummary({ invoices }) {
 }
 
 function NotificationsSummary({ data }) {
-    const unread = data.notifications.filter((n) => !n.read_at).length;
+    const reminders = data.reminders.filter((r) => !r.read);
+    const unread = data.notifications.filter((n) => !n.read_at);
+    const items = [...reminders.slice(0, 3), ...unread.slice(0, 3)];
 
     return (
         <>
-            <p>{unread > 0 ? `${unread} ungelesen` : 'Keine neuen Benachrichtigungen.'}</p>
-            {data.reminders.length > 0 && (
-                <ul className="overview-list">
-                    {data.reminders.slice(0, 3).map((r, i) => (
-                        <li key={i} className={r.urgent ? 'overview-list__urgent' : ''}>
-                            {r.title}
-                        </li>
+            <p>{data.count > 0 ? `${data.count} ungelesen` : 'Keine neuen Benachrichtigungen.'}</p>
+            {items.length > 0 && (
+                <div className="notifications notifications--compact">
+                    {items.map((item, i) => (
+                        <button
+                            key={i}
+                            type="button"
+                            className={
+                                item.id
+                                    ? 'notification notification--unread'
+                                    : `reminder ${item.urgent ? 'reminder--urgent' : ''}`
+                            }
+                            onClick={() => data.openItem({ ...item, link: item.link ?? '/mein-garten/benachrichtigungen' })}
+                        >
+                            <strong>{item.title}</strong>
+                        </button>
                     ))}
-                </ul>
+                </div>
             )}
         </>
     );
