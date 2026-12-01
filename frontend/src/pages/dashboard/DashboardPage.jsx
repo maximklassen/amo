@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { getInvoices, getMyMeters, getNotifications } from '../../api/api.js';
+import { getInvoices, getMyMeters } from '../../api/api.js';
 import { useApi } from '../../hooks/useApi.js';
+import { useNotifications } from '../../hooks/useNotifications.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 import { METER_TYPES, toYearlyConsumption } from './meters.js';
 
@@ -95,14 +96,14 @@ function NotificationsSummary({ data }) {
 export default function DashboardPage() {
     const meters = useApi(getMyMeters);
     const invoices = useApi(getInvoices);
-    const notifications = useApi(getNotifications);
+    const notifications = useNotifications();
 
     return (
         <>
             <DashboardPageHeader title="Übersicht" subtitle="Alles Wichtige zu deinem Garten auf einen Blick." />
             <div className="overview">
                 <OverviewCard title="Benachrichtigungen" to="benachrichtigungen" {...notifications}>
-                    <NotificationsSummary data={notifications.data} />
+                    <NotificationsSummary data={notifications} />
                 </OverviewCard>
                 <OverviewCard title="Rechnungen" to="rechnungen" {...invoices}>
                     <InvoicesSummary invoices={invoices.data} />
