@@ -16,7 +16,7 @@ use App\Http\HttpException;
  *   ]);
  *
  * Regeln: required, string, email, int, min:n, max:n (Zeichen), max_bytes:n, zip, phone,
- *         in:a,b,c, lowercase (Umwandlung), no_trim (Leerzeichen nicht entfernen, für Passwörter)
+ *         in:a,b,c, strong_password, lowercase (Umwandlung), no_trim (Leerzeichen nicht entfernen, für Passwörter)
  * Texte werden getrimmt, leere Texte werden zu null. Nicht aufgeführte Felder werden verworfen.
  */
 final class Validator
@@ -108,8 +108,23 @@ final class Validator
             'int'       => filter_var($text, FILTER_VALIDATE_INT) !== false ? null : 'Bitte eine ganze Zahl angeben',
             'zip'       => preg_match('/^\d{5}$/', $text) === 1 ? null : 'Bitte 5 Ziffern angeben',
             'phone'     => preg_match('/^[0-9+()\/ \-]{5,30}$/', $text) === 1 ? null : 'Ungültige Telefonnummer',
+            'strong_password' => $this->passwordStrength($text),
             'in'        => in_array($text, explode(',', (string) $argument), true) ? null : 'Ungültiger Wert',
             default     => null, // required, lowercase, no_trim werden an anderer Stelle behandelt
         };
+    }
+
+    /**
+     * Passwortkomplexität: Groß- und Kleinbuchstabe, Ziffer und Sonderzeichen (die Mindestlänge prüft "min:n").
+     * Umlaute zählen als Buchstaben, alles was weder Buchstabe noch Ziffer ist (auch Leerzeichen), als Sonderzeichen.
+     */
+    private function passwordStrength(string $text): ?string
+    {
+        $ok = preg_match('/\p{Lu}/u', $text) === 1
+            && preg_match('/\p{Ll}/u', $text) === 1
+            && preg_match('/\d/', $text) === 1
+            && preg_match('/[^\p{L}\d]/u', $text) === 1;
+
+        return $ok ? null : 'Bitte Groß- und Kleinbuchstaben, eine Ziffer und ein Sonderzeichen verwenden';
     }
 }

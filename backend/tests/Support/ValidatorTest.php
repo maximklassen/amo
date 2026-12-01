@@ -75,6 +75,17 @@ final class ValidatorTest extends TestCase
         self::assertSame('geheim', $clean['p']);
     }
 
+    public function testStrongPasswordRule(): void
+    {
+        foreach (['Geheim123!', 'Äpfel 2024', 'aB3$' . str_repeat('x', 10)] as $ok) {
+            self::assertSame([], $this->v->check(['p' => $ok], ['p' => ['strong_password']])[1], $ok);
+        }
+
+        foreach (['geheim123!', 'GEHEIM123!', 'Geheimnis!!', 'Geheim12345', '12345678!'] as $weak) {
+            self::assertArrayHasKey('p', $this->v->check(['p' => $weak], ['p' => ['strong_password']])[1], $weak);
+        }
+    }
+
     public function testZipPhoneAndInRules(): void
     {
         self::assertSame([], $this->v->check(['z' => '29664', 't' => '+49 (5161) 12-34', 'r' => 'a'], ['z' => ['zip'], 't' => ['phone'], 'r' => ['in:a,b']])[1]);
