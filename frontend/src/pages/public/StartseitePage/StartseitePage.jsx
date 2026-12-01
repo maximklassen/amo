@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import HeroIllustration from '@/assets/HeroIllustration.jsx'
 import { Leaf, Users, Calendar, ArrowRight, CheckCircle } from 'lucide-react';
 import styles from './StartseitePage.module.css';
 
@@ -30,11 +31,13 @@ const BENEFITS = [
 ];
 
 export default function StartseitePage() {
+
   return (
     <div className={styles.page}>
 
       {/* Hero-Bereich */}
       <section className={styles.hero}>
+        
         <div className={styles.heroInner}>
           <div className={styles.heroBadge}>
             <Leaf size={14} />
@@ -45,27 +48,11 @@ export default function StartseitePage() {
             Gemeinsam grün.<br />
             <span className={styles.heroTitleAccent}>Besser organisiert.</span>
           </h1>
-
-          <p className={styles.heroText}>
-            ParzellenPlaner digitalisiert die Verwaltung Ihres Kleingartenvereins —
-            von der Warteliste bis zur Jahresabrechnung, alles an einem Ort.
-          </p>
-
-          <div className={styles.heroActions}>
-            <NavLink to="/register" className={`btn btn--primary btn--lg ${styles.heroBtnPrimary}`}>
-              Jetzt registrieren
-              <ArrowRight size={18} />
-            </NavLink>
-            <NavLink to="/ueber-uns" className={`btn btn--outline btn--lg ${styles.heroBtnOutline}`}>
-              Mehr erfahren
-            </NavLink>
-          </div>
         </div>
 
-        {/* Dekoratives Element */}
-        <div className={styles.heroDecor} aria-hidden="true">
-          <div className={styles.heroDecorCircle} />
-          <div className={styles.heroDecorLeaf}>🌿</div>
+        {/* SVG Illustration */}
+        <div className={styles.heroIllustration}>
+          <HeroIllustration />
         </div>
       </section>
 
