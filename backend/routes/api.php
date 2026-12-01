@@ -46,6 +46,8 @@ return static function (Router $router): void {
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
         $r->get('/parcels', [ParcelController::class, 'index']);
         $r->get('/parcels/{id:\d+}', [ParcelController::class, 'show']);
+        // Hinweis des Vorstands an den Pächter einer Parzelle (Eintrag in notifications)
+        $r->post('/parcels/{id:\d+}/notifications', [NotificationController::class, 'createForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
 
         // Warteliste und Parzellenangebote: Vorstand bietet an, der Bewerber nimmt an oder lehnt ab
         $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {

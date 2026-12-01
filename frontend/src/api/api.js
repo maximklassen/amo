@@ -99,6 +99,8 @@ export const getParcel = (id, params) => get(`parcels/${id}` + query(params));
 export const createParcel = (parcelData) => post('parcels', parcelData);
 export const updateParcel = (id, parcelData) => put(`parcels/${id}`, parcelData);
 export const deleteParcel = (id) => del(`parcels/${id}`);
+// Vorstand: Benachrichtigung an den Pächter der Parzelle. data: { type, title, body? }
+export const sendParcelNotification = (parcelId, data) => post(`parcels/${parcelId}/notifications`, data);
 export const releaseParcel = (id) => post(`parcels/${id}/release`);
 
 //Pachtverträge

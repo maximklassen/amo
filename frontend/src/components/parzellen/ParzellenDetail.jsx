@@ -1,5 +1,6 @@
 import { Droplets, Zap, Home, Check, X, MousePointerClick, User } from 'lucide-react';
 import { statusKey, statusLabel } from './status.js';
+import ParzellenNachricht from './ParzellenNachricht.jsx';
 import styles from './ParzellenDetail.module.css';
 
 function Feature({ icon: Icon, label, available }) {
@@ -19,7 +20,8 @@ function Feature({ icon: Icon, label, available }) {
 
 /**
  * Detailkarte zur gewählten Parzelle: Nummer, Größe, Wasser/Strom/Laube und Status.
- * `showTenant` (nur Vorstand, Daten aus ?full=true): zeigt zusätzlich den Pächter.
+ * `showTenant` (nur Vorstand, Daten aus ?full=true): zeigt zusätzlich den Pächter und das Formular
+ * für eine Benachrichtigung an ihn.
  */
 export default function ParzellenDetail({ parcel, showTenant = false }) {
     if (!parcel) {
@@ -63,6 +65,8 @@ export default function ParzellenDetail({ parcel, showTenant = false }) {
                     <span>Pächter: <strong>{parcel.tenant ? parcel.tenant.name : 'keiner'}</strong></span>
                 </div>
             )}
+
+            {showTenant && <ParzellenNachricht key={parcel.id} parcel={parcel} />}
         </aside>
     );
 }

@@ -215,6 +215,7 @@ CREATE TABLE
   notifications (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNSIGNED NOT NULL,
+    type ENUM('info', 'hinweis', 'zahlung', 'termin', 'dringend') NOT NULL DEFAULT 'info',
     title VARCHAR(150) NOT NULL,
     body TEXT NULL,
     link VARCHAR(255) NULL,
