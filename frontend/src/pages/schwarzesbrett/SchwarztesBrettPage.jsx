@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Leaf, Gift, ArrowLeftRight, Search, Megaphone } from 'lucide-react';
+import { Leaf, Gift, ArrowLeftRight, Search, Megaphone, Plus } from 'lucide-react';
 import { getPosts, createPost } from '@/api/api.js';
 import { useAuth } from '@/hooks/useAuth.js';
 import styles from './SchwarztesBrettPage.module.css';
