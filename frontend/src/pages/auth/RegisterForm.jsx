@@ -92,8 +92,11 @@ export default function RegisterForm({ onClose }) {
     e.preventDefault();
     if (!validateStepTwo()) return;
 
+    console.log('Submit fired');
+
     try {
       setServerError('');
+      console.log('Sending data:',formData);
       await register({
         email: formData.email,
         password: formData.passwort,
@@ -107,6 +110,7 @@ export default function RegisterForm({ onClose }) {
       closeModal();
       navigate('/dashboard');
     } catch (err) {
+      console.log('Error:', err);
       if (err instanceof ApiError) {
         setServerError(err.message);
       } else {

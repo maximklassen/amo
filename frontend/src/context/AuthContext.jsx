@@ -27,10 +27,10 @@ export function AuthProvider({ children }) {
         setUser(null);
     }
 
-    const register = async () => {
-        const userData = await apiRegister(formData);
-        setUser(userData);
-        return userData;
+    const register = async (userData) => {
+        const result = await apiRegister(userData);
+        setUser(result);
+        return result;
     }
 
     if (loading) return null;
