@@ -126,6 +126,9 @@ export const addMeterReading = (meterId, value) =>
 
 export const getInvoice = (invoiceId) => get(`mein-garten/rechnungen/${invoiceId}`);
 export const getInvoices = () => get('mein-garten/rechnungen');
+// Nur die URL (für <a href>): der Browser öffnet oder speichert das PDF selbst
+export const invoicePdfUrl = (invoiceId, params) =>
+    `${BASE_URL}mein-garten/rechnungen/${invoiceId}/pdf` + query(params);
 
 export const getNotifications = () => get('mein-garten/benachrichtigungen');
 export const readNotification = (id) => put(`mein-garten/benachrichtigungen/${id}/read`);

@@ -259,32 +259,32 @@
     font-weight: 500;
 }
 
-.invoice__items {
+.data-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9375rem;
 }
 
-.invoice__items th,
-.invoice__items td {
+.data-table th,
+.data-table td {
     padding: 8px 0;
     text-align: right;
     border-bottom: 1px solid var(--color-border);
 }
 
-.invoice__items th:first-child,
-.invoice__items td:first-child {
+.data-table th:first-child,
+.data-table td:first-child {
     text-align: left;
 }
 
-.invoice__items thead th {
+.data-table thead th {
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--color-text-muted);
 }
 
-.invoice__items tfoot th,
-.invoice__items tfoot td {
+.data-table tfoot th,
+.data-table tfoot td {
     border-bottom: none;
     font-weight: 700;
 }
@@ -295,6 +295,31 @@
     align-items: center;
     gap: 8px;
     margin-top: 16px;
+}
+
+.payment {
+    margin-top: 12px;
+}
+
+.payment div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.payment div:last-child {
+    border-bottom: none;
+}
+
+.payment dt {
+    color: var(--color-text-muted);
+}
+
+.payment dd {
+    font-weight: 500;
 }
 
 .invoice-menu {
@@ -329,46 +354,18 @@
     box-shadow: var(--shadow-md);
 }
 
-.invoice-menu__list button {
+.invoice-menu__list a {
     display: flex;
     align-items: center;
     gap: 8px;
-    width: 100%;
     padding: 8px 12px;
-    border: none;
     border-radius: var(--radius-sm);
-    background: none;
-    font: inherit;
     font-size: 0.875rem;
     color: var(--color-text);
-    text-align: left;
-    cursor: pointer;
 }
 
-.invoice-menu__list button:hover {
+.invoice-menu__list a:hover {
     background: var(--color-bg);
-}
-
-/* Beim Drucken nur die gewählte Rechnung zeigen */
-@media print {
-    body * {
-        visibility: hidden;
-    }
-
-    .invoice--print,
-    .invoice--print * {
-        visibility: visible;
-    }
-
-    .invoice--print {
-        position: absolute;
-        inset: 0 0 auto;
-        border: none;
-    }
-
-    .invoice--print .invoice__actions {
-        display: none;
-    }
 }
 
 /* Benachrichtigungen */

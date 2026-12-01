@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addMeterReading, getMyMeters } from '../../api/api.js';
 import { useApi } from '../../hooks/useApi.js';
+import ModalLayout from '@/components/ui/ModalLayout.jsx';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 import ConsumptionChart from './components/ConsumptionChart.jsx';
 import { METER_TYPES, toYearlyConsumption } from './meters.js';
@@ -71,7 +72,39 @@ function ReadingForm({ meter, unit, onSaved }) {
     );
 }
 
+function HistoryTable({ readings, unit }) {
+    if (readings.length === 0) return <p>Noch kein Stand erfasst.</p>;
+
+    // Neueste zuerst; der erste Stand hat keinen Verbrauch
+    const rows = readings
+        .map((r, i) => ({ ...r, consumption: i > 0 ? r.value - readings[i - 1].value : null }))
+        .reverse();
+
+    return (
+        <table className="data-table">
+            <thead>
+                <tr>
+                    <th>Datum</th>
+                    <th>Stand ({unit})</th>
+                    <th>Verbrauch ({unit})</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map((r) => (
+                    <tr key={r.id}>
+                        <td>{dateFormat.format(new Date(r.read_at))}</td>
+                        <td>{numberFormat.format(r.value)}</td>
+                        <td>{r.consumption === null ? '–' : numberFormat.format(r.consumption)}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+}
+
 function MeterSection({ config, meter, onSaved }) {
+    const [historyOpen, setHistoryOpen] = useState(false);
+
     return (
         <section className="meter">
             <h3 className="meter__title">
@@ -86,10 +119,16 @@ function MeterSection({ config, meter, onSaved }) {
                         label={config.title}
                     />
                     <ReadingForm meter={meter} unit={config.unit} onSaved={onSaved} />
-                    {/* TODO: Modal mit allen Zählerständen öffnen */}
-                    <button className="btn btn--outline btn--sm" type="button" onClick={() => {}}>
+                    <button className="btn btn--outline btn--sm" type="button" onClick={() => setHistoryOpen(true)}>
                         Historie
                     </button>
+                    <ModalLayout
+                        isOpen={historyOpen}
+                        onClose={() => setHistoryOpen(false)}
+                        title={`Historie: ${config.title}`}
+                    >
+                        <HistoryTable readings={meter.readings} unit={config.unit} />
+                    </ModalLayout>
                 </>
             ) : (
                 <p className="meter__empty">Für deine Parzelle ist kein {config.title.toLowerCase()}zähler eingetragen.</p>
