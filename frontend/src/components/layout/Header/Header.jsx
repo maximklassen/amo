@@ -1,12 +1,14 @@
 import { useModal } from '@/context/ModalContext.jsx';
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LogIn, UserPlus, Menu, X, Leaf } from 'lucide-react';
+import { LogIn, UserPlus, Menu, X, Leaf, Bell } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth.js';
+import { useNotifications } from '@/hooks/useNotifications.js';
 import styles from './Header.module.css';
 
 export default function Header () {
   const { user, logout } = useAuth();
+  const { count } = useNotifications();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -120,6 +122,14 @@ export default function Header () {
             </>
           ) : (
             <div className={styles.userMenu}>
+              <NavLink
+                to="/mein-garten/benachrichtigungen"
+                className={styles.bell}
+                aria-label={`Benachrichtigungen (${count})`}
+              >
+                <Bell size={20} strokeWidth={2} />
+                {count > 0 && <span className={styles.bellCount}>{count}</span>}
+              </NavLink>
               <span className={styles.userName}>
                 {user.vorname}
               </span>

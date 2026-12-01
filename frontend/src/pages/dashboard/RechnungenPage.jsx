@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EllipsisVertical, FileDown, Printer } from 'lucide-react';
 import { getInvoices } from '../../api/api.js';
+import { useApi } from '../../hooks/useApi.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 
 const STATUS_LABELS = { offen: 'Offen', bezahlt: 'Bezahlt', storniert: 'Storniert' };
@@ -133,16 +134,7 @@ function InvoiceCard({ invoice }) {
 }
 
 export default function RechnungenPage() {
-    const [invoices, setInvoices] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        getInvoices()
-            .then(setInvoices)
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, []);
+    const { data: invoices = [], loading, error } = useApi(getInvoices);
 
     return (
         <>
