@@ -83,6 +83,14 @@ final class ValidatorTest extends TestCase
         self::assertSame(['z', 't', 'r'], array_keys($errors));
     }
 
+    public function testIntRule(): void
+    {
+        self::assertSame([], $this->v->check(['n' => 12], ['n' => ['int']])[1]);
+        self::assertSame([], $this->v->check(['n' => '12'], ['n' => ['int']])[1]);
+        self::assertSame(['n' => 'Bitte eine ganze Zahl angeben'], $this->v->check(['n' => 'abc'], ['n' => ['int']])[1]);
+        self::assertSame(['n' => 'Bitte eine ganze Zahl angeben'], $this->v->check(['n' => '1.5'], ['n' => ['int']])[1]);
+    }
+
     public function testArraysAndObjectsAreRejected(): void
     {
         $errors = $this->v->check(['a' => ['x'], 'b' => new \stdClass()], ['a' => ['required'], 'b' => ['string']])[1];

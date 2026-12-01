@@ -221,6 +221,14 @@ final class Auth
         $this->forgetLoadedUser();
     }
 
+    /** Liest den angemeldeten Benutzer neu aus der Datenbank (z. B. nachdem sich seine Rolle geändert hat). */
+    public function refresh(): ?array
+    {
+        $this->forgetLoadedUser();
+
+        return $this->user();
+    }
+
     /** Beim nächsten user()-Aufruf werden die Daten neu aus der Datenbank gelesen. */
     private function forgetLoadedUser(): void
     {

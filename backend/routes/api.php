@@ -9,9 +9,11 @@ use App\Controllers\MetersController;
 use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
 use App\Controllers\NotificationController;
+use App\Controllers\WaitlistController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
 use App\Http\Middleware\PaechterMiddleware;
+use App\Http\Middleware\VorstandMiddleware;
 use App\Http\Router;
 
 // Alle API-Routen. Die Datei gibt eine Funktion zurück, die den Router befüllt.
@@ -45,6 +47,14 @@ return static function (Router $router): void {
         $r->get('/parcels', [ParcelController::class, 'index']);
         $r->get('/parcels/{id:\d+}', [ParcelController::class, 'show']);
 
+        // Warteliste und Parzellenangebote: Vorstand bietet an, der Bewerber nimmt an oder lehnt ab
+        $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {
+            $r->get('', [WaitlistController::class, 'index'], [VorstandMiddleware::class]);
+            $r->post('/{id:\d+}/offer', [WaitlistController::class, 'offer'], [VorstandMiddleware::class]);
+            $r->get('/my', [WaitlistController::class, 'my']);
+            $r->post('/{id:\d+}/accept', [WaitlistController::class, 'accept']);
+            $r->post('/{id:\d+}/decline', [WaitlistController::class, 'decline']);
+        });
 
         // Eigene Daten: nur angemeldet
         $r->group('/profile', [AuthMiddleware::class], function (Router $r): void {
