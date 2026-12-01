@@ -32,6 +32,24 @@ final class Response
     }
 
     /**
+     * PDF-Datei als Antwort (keine JSON-Hülle). $download = true löst den Speichern-Dialog aus,
+     * sonst zeigt der Browser das PDF an. Rechnungen sind persönlich, deshalb nicht cachen.
+     */
+    public static function pdf(string $bytes, string $filename, bool $download = false): self
+    {
+        // Dateiname nur aus sicheren Zeichen: kein Header-Einschleusen über Anführungszeichen oder Zeilenumbrüche
+        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', $filename) ?: 'dokument.pdf';
+
+        return new self($bytes, 200, [
+            'Content-Type'           => 'application/pdf',
+            'Content-Disposition'    => ($download ? 'attachment' : 'inline') . '; filename="' . $safe . '"',
+            'Content-Length'         => (string) strlen($bytes),
+            'Cache-Control'          => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
      * Erfolgsantwort im einheitlichen Format laut API-Vertrag:
      * {"statuscode": 200, "error": false, "message": "OK", "response": <Daten>}
      * Der HTTP-Status ist derselbe Wert wie "statuscode".

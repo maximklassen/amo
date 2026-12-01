@@ -40,12 +40,29 @@ final class ParcelRepository
         return array_map($this->format(...), $this->db->select($this->portableOrder($sql), $params));
     }
 
-    /** @return array<string, mixed>|null */
-    public function find(int $id): ?array
+    /**
+     * @param bool $forUpdate Zeile sperren (nur innerhalb einer Transaktion): zwei gleichzeitige Zusagen
+     *                        für dieselbe Parzelle werden so nacheinander abgearbeitet statt parallel
+     * @return array<string, mixed>|null
+     */
+    public function find(int $id, bool $forUpdate = false): ?array
     {
-        $row = $this->db->first('SELECT ' . self::COLUMNS . ' FROM parcels WHERE id = :id', ['id' => $id]);
+        $sql = 'SELECT ' . self::COLUMNS . ' FROM parcels WHERE id = :id' . $this->lockClause($forUpdate);
+        $row = $this->db->first($sql, ['id' => $id]);
 
         return $row === null ? null : $this->format($row);
+    }
+
+    /** Setzt nur den Status (frei / verpachtet / gekündigt); alle anderen Felder bleiben unberührt. */
+    public function setStatus(int $id, string $status): void
+    {
+        $this->db->update('parcels', ['status' => $status], ['id' => $id]);
+    }
+
+    /** SELECT ... FOR UPDATE gibt es in MySQL, SQLite (Tests) sperrt ohnehin die ganze Datei. */
+    private function lockClause(bool $forUpdate): string
+    {
+        return $forUpdate && $this->db->driver() === 'mysql' ? ' FOR UPDATE' : '';
     }
 
     /**

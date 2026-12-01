@@ -106,6 +106,12 @@ final class UserRepository
         return is_string($hash) ? $hash : null;
     }
 
+    /** Macht aus einem Bewerber einen Pächter. Vorstand und bestehende Pächter bleiben unverändert. */
+    public function promoteToPaechter(int $id): void
+    {
+        $this->db->execute("UPDATE users SET role = 'paechter' WHERE id = :id AND role = 'bewerber'", ['id' => $id]);
+    }
+
     public function updatePasswordHash(int $id, string $passwordHash): void
     {
         $this->db->execute(

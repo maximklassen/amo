@@ -10,6 +10,7 @@ use App\Http\Csrf;
 use App\Http\NativeSession;
 use App\Http\Router;
 use App\Http\Session;
+use App\Pdf\InvoicePdf;
 use App\Support\Logger;
 use App\Support\Path;
 use ErrorException;
@@ -93,6 +94,13 @@ final class Application
         // Die Verbindung wird erst beim ersten Datenbankzugriff aufgebaut.
         $container->singleton(Connection::class, fn (): Connection => Connection::fromConfig(
             (array) $config->get('database', []),
+            $this->basePath,
+        ));
+
+        // PDF-Rechnungen: Absenderdaten aus config/invoice.php, Dateien landen in backend/storage/invoices
+        $container->singleton(InvoicePdf::class, fn (): InvoicePdf => new InvoicePdf(
+            (array) $config->get('invoice.club', []),
+            $this->path('storage'),
             $this->basePath,
         ));
 

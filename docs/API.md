@@ -389,6 +389,52 @@ Fehler: `400` sich selbst löschen · `403` · `404` · `409` Benutzer hat Pacht
 
 ---
 
+## 6. Warteliste und Parzellenangebote
+
+Ablauf: Vorstand **bietet** einem wartenden Bewerber eine freie Parzelle an → der Bewerber **nimmt an** oder **lehnt ab**.
+Status eines Eintrags (`waitlist.status`): `wartend` → `angeboten` → `angenommen` | `abgelehnt` (außerdem `zurueckgezogen`).
+
+Ein Eintrag sieht so aus (`offered_parcel` ist `null`, solange nichts angeboten ist):
+```json
+{ "id": 2, "user_id": 14, "name": "Max Neumann", "email": "max.neumann@example.com",
+  "applied_at": "2025-02-03 19:00:00", "pref_min_size": 250, "pref_max_size": null,
+  "wants_water": true, "wants_power": false, "wants_hut": false, "status": "angeboten",
+  "offered_parcel": { "id": 6, "number": "6", "size_m2": 300, "has_water": true, "has_power": true, "has_hut": false } }
+```
+
+### GET `/api/waitlist`
+Zugriff: `vorstand`. Optional `?status=wartend`. Älteste Bewerbung zuerst.
+→ `200` Liste von Einträgen · Fehler: `400` ungültiger Status · `401` · `403`
+
+### POST `/api/waitlist/3/offer`
+Zugriff: `vorstand`. Bietet dem Eintrag eine **freie** Parzelle an. Ändert noch nichts an Parzelle, Rolle oder Verträgen.
+```json
+{ "parcel_id": 6 }
+```
+→ `200` Eintrag (`status: "angeboten"`)
+Fehler: `400` · `403` · `404` Eintrag/Parzelle fehlt · `409` Eintrag wartet nicht mehr · `409` Parzelle nicht `frei` · `409` Parzelle schon einem anderen Bewerber angeboten
+
+### GET `/api/waitlist/my`
+Zugriff: eingeloggt. Der eigene (jüngste) Eintrag, mit `offered_parcel` bei offenem Angebot.
+→ `200` Eintrag oder `null`
+
+### POST `/api/waitlist/3/accept`
+Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body.
+In **einer Transaktion**: Pachtvertrag anlegen (`start_date` = heute) → `parcels.status = 'verpachtet'` → Rolle `bewerber` → `paechter` → Eintrag `angenommen` (weitere offene Einträge desselben Benutzers → `zurueckgezogen`).
+→ `200`
+```json
+{ "lease": { "id": 17, "parcel_id": 6, "parcel_number": "6", "start_date": "2026-11-30", "end_date": null },
+  "parcel": { "id": 6, "number": "6", "...": "...", "status": "verpachtet" },
+  "user": { "id": 14, "role": "paechter", "...": "..." } }
+```
+`user` ersetzt den Benutzer im Frontend (neue Rolle). Fehler: `401` · `403` fremdes Angebot · `404` · `409` kein offenes Angebot · `409` Parzelle nicht mehr frei · `409` Benutzer hat schon einen aktiven Vertrag
+
+### POST `/api/waitlist/3/decline`
+Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body. Eintrag → `abgelehnt`, Parzelle bleibt `frei`.
+→ `200` Eintrag · Fehler: `401` · `403` · `404` · `409` kein offenes Angebot
+
+---
+
 ## Übersicht
 
 | Methode | URL | Zugriff |
@@ -410,6 +456,11 @@ Fehler: `400` sich selbst löschen · `403` · `404` · `409` Benutzer hat Pacht
 | GET | /api/leases | vorstand |
 | POST | /api/leases | vorstand |
 | PUT | /api/leases/{id}/terminate | vorstand / eigener Pächter |
+| GET | /api/waitlist | vorstand |
+| POST | /api/waitlist/{id}/offer | vorstand |
+| GET | /api/waitlist/my | eingeloggt |
+| POST | /api/waitlist/{id}/accept | eingeloggt (eigenes Angebot) |
+| POST | /api/waitlist/{id}/decline | eingeloggt (eigenes Angebot) |
 | GET | /api/users | vorstand |
 | GET | /api/users/{id} | vorstand |
 | PUT | /api/users/{id}/role | vorstand |
