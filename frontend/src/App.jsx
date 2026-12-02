@@ -51,46 +51,6 @@ export default function App() {
                                 path="rechnungen"
                                 element={<RechnungenPage />}
                             />
-                        </Route>
-                        <Route
-                            path="/dashboard"
-                            element={<Navigate to="/mein-garten" replace />}
-                        />
-                        <Route path="/parzellen" element={<ParzellenPage />} />
-                        <Route
-                            path="/parzellen/:id"
-                            element={<ParzellenDetailPage />}
-                        />
-                        <Route
-                            path="/warteliste"
-                            element={<WartelistePage />}
-                        />
-                        <Route
-                            path="/gemeinschaft"
-                            element={<GemeinschaftPage />}
-                        />
-                        <Route
-                            path="/schwarzes-brett"
-                            element={<SchwarztesBrettPage />}
-                        />
-                        <Route path="/profil" element={<ProfilPage />} />
-                        <Route
-                            path="/einstellungen"
-                            element={<EinstellungenPage />}
-                        />
-                    </Route>
-
-                    <Route element={<ProtectedRoute />}>
-                        <Route
-                            path="/mein-garten"
-                            element={<DashboardLayout />}
-                        >
-                            <Route index element={<DashboardPage />} />
-                            <Route path="zaehler" element={<ZaehlerPage />} />
-                            <Route
-                                path="rechnungen"
-                                element={<RechnungenPage />}
-                            />
                             <Route
                                 path="benachrichtigungen"
                                 element={<BenachrichtigungenPage />}

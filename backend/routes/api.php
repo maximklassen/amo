@@ -38,6 +38,7 @@ return static function (Router $router): void {
             $r->post('/zaehler/{id:\d+}/readings', [MetersController::class, 'addMeterReading']);
             $r->get('/rechnungen', [InvoiceController::class, 'getInvoices']);
             $r->get('/rechnungen/{id:\d+}', [InvoiceController::class, 'getInvoice']);
+            $r->get('/rechnungen/{id:\d+}/pdf', [InvoiceController::class, 'getInvoicePdf']);
             $r->get('/benachrichtigungen', [NotificationController::class, 'getNotifications']);
             $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
             $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);

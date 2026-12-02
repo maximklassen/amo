@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { EllipsisVertical, FileDown, Printer } from 'lucide-react';
-import { getInvoices } from '../../api/api.js';
+import { getInvoices, invoicePdfUrl } from '../../api/api.js';
 import { useApi } from '../../hooks/useApi.js';
+import ModalLayout from '@/components/ui/ModalLayout.jsx';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 
 const STATUS_LABELS = { offen: 'Offen', bezahlt: 'Bezahlt', storniert: 'Storniert' };
@@ -12,7 +13,7 @@ const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }
 
 const formatDate = (date) => dateFormat.format(new Date(date));
 
-function InvoiceMenu({ onPrint }) {
+function InvoiceMenu({ invoiceId }) {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -24,11 +25,6 @@ function InvoiceMenu({ onPrint }) {
         document.addEventListener('mousedown', close);
         return () => document.removeEventListener('mousedown', close);
     }, [open]);
-
-    function select() {
-        setOpen(false);
-        onPrint();
-    }
 
     return (
         <div className="invoice-menu" ref={ref}>
@@ -42,32 +38,57 @@ function InvoiceMenu({ onPrint }) {
                 <EllipsisVertical size={20} />
             </button>
             {open && (
-                <div className="invoice-menu__list" role="menu">
-                    <button type="button" role="menuitem" onClick={select}>
+                <div className="invoice-menu__list" role="menu" onClick={() => setOpen(false)}>
+                    <a href={invoicePdfUrl(invoiceId)} target="_blank" rel="noreferrer" role="menuitem">
                         <Printer size={16} /> Drucken
-                    </button>
-                    {/* Gleicher Druckdialog – dort "Als PDF speichern" wählen */}
-                    <button type="button" role="menuitem" onClick={select}>
+                    </a>
+                    <a href={invoicePdfUrl(invoiceId, { download: 1 })} role="menuitem">
                         <FileDown size={16} /> Als PDF speichern
-                    </button>
+                    </a>
                 </div>
             )}
         </div>
     );
 }
 
-function InvoiceCard({ invoice }) {
-    const ref = useRef(null);
+function PaymentDetails({ invoice }) {
+    const { recipient, bank_name, iban, bic } = invoice.payment;
 
-    // Nur diese Karte drucken, siehe @media print in Dashboard.css
-    function handlePrint() {
-        ref.current.classList.add('invoice--print');
-        window.print();
-        ref.current.classList.remove('invoice--print');
-    }
+    if (!iban) return <p>Keine Bankverbindung hinterlegt. Bitte wende dich an den Vorstand.</p>;
+
+    const rows = [
+        ['Empfänger', recipient],
+        ['Bank', bank_name],
+        ['IBAN', iban],
+        ['BIC', bic],
+        ['Betrag', moneyFormat.format(invoice.total)],
+        ['Fällig am', formatDate(invoice.due_at)],
+        ['Verwendungszweck', `Rechnung ${invoice.number}`],
+    ];
 
     return (
-        <article className="invoice" ref={ref}>
+        <>
+            <p>Bitte überweise den Betrag auf folgendes Konto:</p>
+            <dl className="payment">
+                {rows.map(
+                    ([label, value]) =>
+                        value && (
+                            <div key={label}>
+                                <dt>{label}</dt>
+                                <dd>{value}</dd>
+                            </div>
+                        )
+                )}
+            </dl>
+        </>
+    );
+}
+
+function InvoiceCard({ invoice }) {
+    const [payOpen, setPayOpen] = useState(false);
+
+    return (
+        <article className="invoice">
             <header className="invoice__header">
                 <div>
                     <h3>Rechnung {invoice.number}</h3>
@@ -91,7 +112,7 @@ function InvoiceCard({ invoice }) {
                 </div>
             </dl>
 
-            <table className="invoice__items">
+            <table className="data-table">
                 <thead>
                     <tr>
                         <th>Position</th>
@@ -122,13 +143,16 @@ function InvoiceCard({ invoice }) {
 
             <footer className="invoice__actions">
                 {invoice.status === 'offen' && (
-                    // TODO: Modal zum Bezahlen öffnen
-                    <button className="btn btn--primary btn--sm" type="button" onClick={() => {}}>
+                    <button className="btn btn--primary btn--sm" type="button" onClick={() => setPayOpen(true)}>
                         Bezahlen
                     </button>
                 )}
-                <InvoiceMenu onPrint={handlePrint} />
+                <InvoiceMenu invoiceId={invoice.id} />
             </footer>
+
+            <ModalLayout isOpen={payOpen} onClose={() => setPayOpen(false)} title={`Rechnung ${invoice.number} bezahlen`}>
+                <PaymentDetails invoice={invoice} />
+            </ModalLayout>
         </article>
     );
 }
