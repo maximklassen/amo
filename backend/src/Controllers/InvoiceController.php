@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Config;
 use App\Database\Connection;
 use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
+use App\Pdf\Invoice;
+use App\Pdf\InvoiceItem;
+use App\Pdf\InvoicePdf;
+use DateTimeImmutable;
 
 final class InvoiceController
 {
-    public function __construct(private readonly Connection $db) {
+    public function __construct(
+        private readonly Connection $db,
+        private readonly InvoicePdf $pdf,
+        private readonly Config $config,
+    ) {
     }
 
     public function getInvoices(Request $request): Response
@@ -20,6 +29,47 @@ final class InvoiceController
     }
     public function getInvoice(Request $request): Response
     {
+        return Response::success($this->findInvoice($request));
+    }
+
+    /** ?download=1 löst den Speichern-Dialog aus, sonst Anzeige im Browser */
+    public function getInvoicePdf(Request $request): Response
+    {
+        $invoice = $this->findInvoice($request);
+        $user = $request->attribute('user');
+
+        // InvoiceItem erlaubt keine Menge 0 (z. B. kein Wasserverbrauch)
+        $items = array_filter($invoice['items'], fn (array $item): bool => $item['quantity'] > 0);
+        if (!$items) {
+            throw HttpException::notFound();
+        }
+
+        $pdf = new Invoice(
+            number: $invoice['number'],
+            date: new DateTimeImmutable($invoice['issued_at']),
+            recipient: array_values(array_filter([
+                "{$user['first_name']} {$user['last_name']}",
+                $user['street'],
+                trim("{$user['zip']} {$user['city']}"),
+            ])),
+            items: array_values(array_map(
+                fn (array $item): InvoiceItem => InvoiceItem::of(
+                    $item['description'],
+                    $item['unit_price'],
+                    $item['quantity'],
+                    $item['unit'] ?? '',
+                ),
+                $items,
+            )),
+            servicePeriod: "Gartenjahr {$invoice['year']}, Parzelle {$invoice['parcel_number']}",
+            dueDate: new DateTimeImmutable($invoice['due_at']),
+        );
+
+        return $this->pdf->response($pdf, $request->input('download') === '1');
+    }
+
+    private function findInvoice(Request $request): array
+    {
         $id = (int)$request->param('id');
         $userId = $request->attribute('user')['id'];
 
@@ -27,7 +77,7 @@ final class InvoiceController
         if (!$invoice) {
             throw HttpException::notFound();
         }
-        return Response::success($invoice);
+        return $invoice;
     }
 
     private function fetchInvoices(int $userId, string $where = '', array $params = []): array
@@ -39,6 +89,15 @@ final class InvoiceController
         $query .= ' WHERE i.`user_id` = :user_id' . $where . ' ORDER BY i.`issued_at` DESC, it.`id`';
         $rows = $this->db->select($query, ['user_id' => $userId] + $params);
 
+        // Bankverbindung des Vereins, leer wenn INVOICE_* in .env fehlt
+        $club = (array)$this->config->get('invoice.club', []);
+        $payment = [
+            'recipient' => $club['name'] ?? '',
+            'bank_name' => $club['bank_name'] ?? '',
+            'iban' => $club['iban'] ?? '',
+            'bic' => $club['bic'] ?? '',
+        ];
+
         $invoices = [];
         foreach ($rows as $row) {
             $invoices[$row['id']] ??= [
@@ -49,6 +108,7 @@ final class InvoiceController
                 'issued_at' => $row['issued_at'],
                 'due_at' => $row['due_at'],
                 'status' => $row['status'],
+                'payment' => $payment,
                 'total' => 0.0,
                 'items' => [],
             ];
