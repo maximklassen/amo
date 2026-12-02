@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Auth\Auth;
+use App\Database\Connection;
 use App\Http\HttpException;
 use App\Http\Request;
 use App\Repositories\ParcelRepository;
+use App\Support\Validator;
 
 /**
  * Parzellen lesen (GET /api/parcels, GET /api/parcels/{id}). Beide Routen sind öffentlich (Karte).
@@ -23,6 +25,8 @@ final class ParcelController
     public function __construct(
         private readonly ParcelRepository $parcels,
         private readonly Auth $auth,
+        private readonly Connection $db,
+        private readonly Validator $validator,
     ) {
     }
 
@@ -98,6 +102,47 @@ final class ParcelController
         }
 
         return $parcel;
+    }
+
+    /**
+     * PUT /api/parcels/{id} (nur Vorstand): Größe, Wasser, Strom, Laube und Status ändern.
+     * Alle fünf Felder werden gesendet. Der Status muss zum Pachtvertrag passen:
+     * "verpachtet" und "gekündigt" nur mit aktuellem Pächter, "frei" nur ohne (sonst 409).
+     *
+     * @return array<string, mixed> die gespeicherte Parzelle
+     */
+    public function update(Request $request): array
+    {
+        $data = $this->validator->validated($request->body(), [
+            'size_m2'   => ['required', 'int', 'min_value:1', 'max_value:10000'],
+            'has_water' => ['required', 'bool'],
+            'has_power' => ['required', 'bool'],
+            'has_hut'   => ['required', 'bool'],
+            'status'    => ['required', 'string', 'in:' . implode(',', ParcelRepository::STATUSES)],
+        ]);
+        $data['size_m2'] = (int) $data['size_m2'];
+
+        return $this->db->transaction(function () use ($request, $data): array {
+            $parcel = $this->parcels->find((int) $request->param('id'), true)
+                ?? throw HttpException::notFound('Parzelle nicht gefunden');
+
+            // Nur beim Statuswechsel prüfen, damit andere Felder auch bei bereits abweichenden Altdaten änderbar bleiben
+            if ($data['status'] !== $parcel['status']) {
+                $hasTenant = isset($this->parcels->currentTenants(date('Y-m-d'))[$parcel['id']]);
+
+                if ($data['status'] === 'frei' && $hasTenant) {
+                    throw HttpException::conflict('has_tenant', 'Die Parzelle hat einen Pächter und kann nicht „frei“ sein. Bitte zuerst den Pachtvertrag beenden.');
+                }
+
+                if ($data['status'] !== 'frei' && !$hasTenant) {
+                    throw HttpException::conflict('no_tenant', 'Ohne Pächter kann die Parzelle nur „frei“ sein.');
+                }
+            }
+
+            $this->parcels->updateDetails($parcel['id'], $data);
+
+            return $this->parcels->find($parcel['id']);
+        });
     }
 
     /**

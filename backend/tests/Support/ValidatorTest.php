@@ -86,6 +86,16 @@ final class ValidatorTest extends TestCase
         }
     }
 
+    public function testBoolAndNumericRangeRules(): void
+    {
+        self::assertSame([], $this->v->check(['b' => false, 'n' => 5], ['b' => ['required', 'bool'], 'n' => ['int', 'min_value:1', 'max_value:10']])[1]);
+        self::assertArrayHasKey('b', $this->v->check(['b' => 'ja'], ['b' => ['bool']])[1]);
+        self::assertArrayHasKey('b', $this->v->check(['b' => 1], ['b' => ['bool']])[1]);
+        self::assertArrayHasKey('n', $this->v->check(['n' => 0], ['n' => ['min_value:1']])[1]);
+        self::assertArrayHasKey('n', $this->v->check(['n' => 11], ['n' => ['max_value:10']])[1]);
+        self::assertArrayHasKey('n', $this->v->check(['n' => 'abc'], ['n' => ['min_value:1']])[1]);
+    }
+
     public function testZipPhoneAndInRules(): void
     {
         self::assertSame([], $this->v->check(['z' => '29664', 't' => '+49 (5161) 12-34', 'r' => 'a'], ['z' => ['zip'], 't' => ['phone'], 'r' => ['in:a,b']])[1]);

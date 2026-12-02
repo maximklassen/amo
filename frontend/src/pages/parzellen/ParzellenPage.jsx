@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getParcels } from '@/api/api.js';
+import { getParcels, updateParcel } from '@/api/api.js';
 import { useAuth } from '@/hooks/useAuth.js';
 import ParzellenKarte from '@/components/parzellen/ParzellenKarte.jsx';
 import ParzellenLegende from '@/components/parzellen/ParzellenLegende.jsx';
@@ -26,6 +26,12 @@ export default function ParzellenPage() {
         return () => { cancelled = true; };
     }, [isVorstand]);
 
+    // Speichern aus der Detailkarte: Antwort des Servers in die Liste übernehmen (Pächter und is_mine bleiben erhalten)
+    const handleSave = async (id, data) => {
+        const updated = await updateParcel(id, data);
+        setParcels((current) => current.map((parcel) => (parcel.id === id ? { ...parcel, ...updated } : parcel)));
+    };
+
     const selected = parcels?.find((parcel) => parcel.id === selectedId) ?? null;
 
     return (
@@ -49,7 +55,7 @@ export default function ParzellenPage() {
                             <ParzellenLegende parcels={parcels} showMine={Boolean(user)} />
                         </section>
 
-                        <ParzellenDetail parcel={selected} showTenant={isVorstand} />
+                        <ParzellenDetail parcel={selected} showTenant={isVorstand} onSave={isVorstand ? handleSave : null} />
                     </div>
                 )}
             </div>

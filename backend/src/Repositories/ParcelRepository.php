@@ -53,6 +53,22 @@ final class ParcelRepository
         return $row === null ? null : $this->format($row);
     }
 
+    /**
+     * Ändert die bearbeitbaren Felder (Größe, Wasser, Strom, Laube, Status); Nummer und Lageplan bleiben unberührt.
+     *
+     * @param array{size_m2: int, has_water: bool, has_power: bool, has_hut: bool, status: string} $data
+     */
+    public function updateDetails(int $id, array $data): void
+    {
+        $this->db->update('parcels', [
+            'size_m2'   => $data['size_m2'],
+            'has_water' => (int) $data['has_water'],
+            'has_power' => (int) $data['has_power'],
+            'has_hut'   => (int) $data['has_hut'],
+            'status'    => $data['status'],
+        ], ['id' => $id]);
+    }
+
     /** Setzt nur den Status (frei / verpachtet / gekündigt); alle anderen Felder bleiben unberührt. */
     public function setStatus(int $id, string $status): void
     {

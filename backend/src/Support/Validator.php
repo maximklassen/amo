@@ -15,7 +15,7 @@ use App\Http\HttpException;
  *       'zip'      => ['zip'],            // ohne "required": darf leer sein (wird dann null)
  *   ]);
  *
- * Regeln: required, string, email, int, min:n, max:n (Zeichen), max_bytes:n, zip, phone,
+ * Regeln: required, string, email, int, bool, min_value:n / max_value:n (Zahlen), min:n, max:n (Zeichen), max_bytes:n, zip, phone,
  *         in:a,b,c, strong_password, lowercase (Umwandlung), no_trim (Leerzeichen nicht entfernen, für Passwörter)
  * Texte werden getrimmt, leere Texte werden zu null. Nicht aufgeführte Felder werden verworfen.
  */
@@ -109,6 +109,9 @@ final class Validator
             'zip'       => preg_match('/^\d{5}$/', $text) === 1 ? null : 'Bitte 5 Ziffern angeben',
             'phone'     => preg_match('/^[0-9+()\/ \-]{5,30}$/', $text) === 1 ? null : 'Ungültige Telefonnummer',
             'strong_password' => $this->passwordStrength($text),
+            'bool'      => is_bool($value) ? null : 'Bitte true oder false angeben',
+            'min_value' => is_numeric($text) && (float) $text >= (float) $argument ? null : sprintf('Mindestens %s', $argument),
+            'max_value' => is_numeric($text) && (float) $text <= (float) $argument ? null : sprintf('Höchstens %s', $argument),
             'in'        => in_array($text, explode(',', (string) $argument), true) ? null : 'Ungültiger Wert',
             default     => null, // required, lowercase, no_trim werden an anderer Stelle behandelt
         };
