@@ -55,7 +55,9 @@ return static function (Router $router): void {
         $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {
             $r->get('', [WaitlistController::class, 'index'], [VorstandMiddleware::class]);
             $r->post('/{id:\d+}/offer', [WaitlistController::class, 'offer'], [VorstandMiddleware::class]);
+            $r->post('', [WaitlistController::class, 'apply']);
             $r->get('/my', [WaitlistController::class, 'my']);
+            $r->post('/{id:\d+}/withdraw', [WaitlistController::class, 'withdraw']);
             $r->post('/{id:\d+}/accept', [WaitlistController::class, 'accept']);
             $r->post('/{id:\d+}/decline', [WaitlistController::class, 'decline']);
         });
