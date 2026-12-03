@@ -188,7 +188,7 @@ json($user);
 ### POST `/api/auth/register`
 Zugriff: öffentlich. Neuer Benutzer bekommt immer die Rolle `bewerber`.
 ```json
-{ "email": "max@example.com", "password": "test1234",
+{ "email": "max@example.com", "password": "Test1234!",
   "first_name": "Max", "last_name": "Neumann",
   "phone": "0511 123", "street": "Celler Straße 70", "city": "Hannover", "zip": "30161" }
 ```
@@ -197,12 +197,12 @@ Zugriff: öffentlich. Neuer Benutzer bekommt immer die Rolle `bewerber`.
 ```json
 { "id": 17, "email": "max@example.com", "role": "bewerber" }
 ```
-Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort < 8 Zeichen / PLZ nicht 5 Ziffern · `409` E-Mail existiert
+Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort zu schwach (mind. 8 Zeichen, Groß- und Kleinbuchstaben, Ziffer, Sonderzeichen) / PLZ nicht 5 Ziffern · `409` E-Mail existiert
 
 ### POST `/api/auth/login`
 Zugriff: öffentlich
 ```json
-{ "email": "anna.schulz@example.com", "password": "test1234" }
+{ "email": "anna.schulz@example.com", "password": "Test1234!" }
 ```
 → `200`
 ```json
@@ -243,7 +243,7 @@ Zugriff: eingeloggt. Ändert nur `users_data` des eingeloggten Benutzers.
 ### PUT `/api/profile/password`
 Zugriff: eingeloggt
 ```json
-{ "old_password": "test1234", "new_password": "neuesPasswort1" }
+{ "old_password": "Test1234!", "new_password": "NeuesPasswort1!" }
 ```
 → `200` `{ "ok": true }` · Fehler: `400` neues Passwort < 8 Zeichen · `401` altes Passwort falsch
 
