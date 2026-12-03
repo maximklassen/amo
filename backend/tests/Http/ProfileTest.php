@@ -140,6 +140,20 @@ final class ProfileTest extends ApiTestCase
         self::assertArrayHasKey('new_password', $body['response']['errors']);
     }
 
+    public function testPasswordChangeReturns429AfterTooManyWrongOldPasswords(): void
+    {
+        $token = $this->loginAs('paechter');
+
+        for ($i = 0; $i < 5; $i++) {
+            self::assertSame(400, $this->call('PUT', '/api/profile/password', ['old_password' => 'falsch', 'new_password' => 'NeuesPasswort1!'], $token)[0]);
+        }
+
+        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'geheim123', 'new_password' => 'NeuesPasswort1!'], $token);
+
+        self::assertSame(429, $status);
+        self::assertTrue($body['error']);
+    }
+
     public function testNewPasswordMustBeComplex(): void
     {
         $token = $this->loginAs('paechter');
