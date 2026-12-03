@@ -241,13 +241,143 @@ final class KernelTest extends TestCase
         self::assertSame(['errors' => ['email' => 'E-Mail ungültig']], $body['response']);
     }
 
-    private function kernel(Router $router, bool $debug = false, ?Container $container = null): Kernel
+    // ---------- Sicherheits-Header und CORS ----------
+
+    public function testEveryResponseHasSecurityHeaders(): void
+    {
+        $router = new Router();
+        $router->get('/api/ok', static fn (): array => []);
+
+        foreach (['/api/ok', '/api/nope'] as $path) { // Erfolg und Fehler
+            $response = $this->kernel($router)->handle(new Request('GET', $path));
+
+            self::assertSame('no-store', $response->header('Cache-Control'), $path);
+            self::assertSame('nosniff', $response->header('X-Content-Type-Options'), $path);
+            self::assertSame('no-referrer', $response->header('Referrer-Policy'), $path);
+            self::assertSame('DENY', $response->header('X-Frame-Options'), $path);
+            self::assertSame("default-src 'none'; frame-ancestors 'none'", $response->header('Content-Security-Policy'), $path);
+        }
+    }
+
+    public function testPdfKeepsItsOwnCacheControlAndAllowsSameOriginFraming(): void
+    {
+        $router = new Router();
+        $router->get('/api/pdf', static fn (): Response => Response::pdf('%PDF-1.4', 'Rechnung.pdf'));
+
+        $response = $this->kernel($router)->handle(new Request('GET', '/api/pdf'));
+
+        self::assertSame('private, no-store', $response->header('Cache-Control'));
+        self::assertSame('SAMEORIGIN', $response->header('X-Frame-Options'));
+        self::assertNull($response->header('Content-Security-Policy'));
+    }
+
+    public function testCorsAllowsOnlyTheConfiguredFrontendOrigin(): void
+    {
+        $router = new Router();
+        $router->get('/api/ok', static fn (): array => []);
+
+        $ok = $this->kernel($router)->handle(new Request('GET', '/api/ok', headers: ['Origin' => 'http://localhost:5173']));
+        self::assertSame('http://localhost:5173', $ok->header('Access-Control-Allow-Origin'));
+        self::assertSame('true', $ok->header('Access-Control-Allow-Credentials'));
+        self::assertSame('Origin', $ok->header('Vary'));
+
+        $foreign = $this->kernel($router)->handle(new Request('GET', '/api/ok', headers: ['Origin' => 'https://evil.example']));
+        self::assertNull($foreign->header('Access-Control-Allow-Origin'));
+        self::assertNull($foreign->header('Access-Control-Allow-Credentials'));
+
+        self::assertNull($this->kernel($router)->handle(new Request('GET', '/api/ok'))->header('Access-Control-Allow-Origin')); // ohne Origin
+    }
+
+    public function testCorsOriginComesFromConfigurationNotFromCode(): void
+    {
+        $router = new Router();
+        $router->get('/api/ok', static fn (): array => []);
+
+        $kernel = $this->kernel($router, frontendUrl: 'https://garten.example.de/');
+
+        self::assertSame('https://garten.example.de', $kernel->handle(new Request('GET', '/api/ok', headers: ['Origin' => 'https://garten.example.de']))->header('Access-Control-Allow-Origin'));
+        self::assertNull($kernel->handle(new Request('GET', '/api/ok', headers: ['Origin' => 'http://localhost:5173']))->header('Access-Control-Allow-Origin'));
+    }
+
+    public function testErrorResponsesAlsoCarryCorsHeaders(): void
+    {
+        $response = $this->kernel(new Router())->handle(new Request('GET', '/api/nope', headers: ['Origin' => 'http://localhost:5173']));
+
+        self::assertSame(404, $response->status());
+        self::assertSame('http://localhost:5173', $response->header('Access-Control-Allow-Origin'));
+    }
+
+    public function testPreflightForAllowedOriginAndForForeignOrigin(): void
+    {
+        $router = new Router();
+        $allowed = $this->kernel($router)->handle(new Request('OPTIONS', '/api/profile', headers: ['Origin' => 'http://localhost:5173']));
+
+        self::assertSame(204, $allowed->status());
+        self::assertSame('http://localhost:5173', $allowed->header('Access-Control-Allow-Origin'));
+        self::assertSame('Content-Type, X-CSRF-Token', $allowed->header('Access-Control-Allow-Headers'));
+        self::assertStringContainsString('PUT', (string) $allowed->header('Access-Control-Allow-Methods'));
+
+        $foreign = $this->kernel($router)->handle(new Request('OPTIONS', '/api/profile', headers: ['Origin' => 'https://evil.example']));
+        self::assertSame(204, $foreign->status());
+        self::assertNull($foreign->header('Access-Control-Allow-Origin'));
+        self::assertNull($foreign->header('Access-Control-Allow-Methods'));
+    }
+
+    // ---------- Protokollierung von Sicherheitsereignissen ----------
+
+    public function testSecurityEventsAreLoggedWithoutSecrets(): void
+    {
+        $router = new Router();
+        $router->post('/api/auth/login', static fn () => throw new HttpException(401, 'invalid_credentials', 'E-Mail oder Passwort falsch'));
+        $router->post('/api/admin', static fn () => throw HttpException::forbidden());
+        $router->post('/api/limited', static fn () => throw HttpException::tooManyRequests(60));
+
+        $login = new Request('POST', '/api/auth/login', headers: ['Content-Type' => 'application/json'], rawBody: '{"email":"anna.schulz@example.de","password":"GeheimesPasswort1!"}', ip: '10.1.2.3');
+        $this->kernel($router)->handle($login);
+        $this->kernel($router)->handle(new Request('POST', '/api/admin', ip: '10.1.2.3'));
+        $this->kernel($router)->handle(new Request('POST', '/api/limited', ip: '10.1.2.3'));
+
+        $log = (string) file_get_contents($this->logFile);
+
+        self::assertStringContainsString('Sicherheitsereignis: invalid_credentials', $log);
+        self::assertStringContainsString('Sicherheitsereignis: forbidden', $log);
+        self::assertStringContainsString('Sicherheitsereignis: too_many_requests', $log);
+        self::assertStringContainsString('10.1.2.3', $log);
+        self::assertStringContainsString('a***@example.de', $log);
+        self::assertStringNotContainsString('anna.schulz', $log);
+        self::assertStringNotContainsString('GeheimesPasswort1!', $log);
+    }
+
+    public function testOrdinaryErrorsAreNotLoggedAsSecurityEvents(): void
+    {
+        $router = new Router();
+        $router->get('/api/x', static fn () => throw HttpException::notFound());
+        $router->get('/api/y', static fn () => throw HttpException::unauthorized());
+
+        $this->kernel($router)->handle(new Request('GET', '/api/x'));
+        $this->kernel($router)->handle(new Request('GET', '/api/y'));
+        $this->kernel($router)->handle(new Request('GET', '/api/nope'));
+
+        self::assertFalse(is_file($this->logFile));
+    }
+
+    public function testBrokenJsonOnLoginDoesNotBreakTheErrorResponse(): void
+    {
+        $router = new Router();
+        $router->post('/api/auth/login', static fn () => throw HttpException::forbidden());
+
+        $request = new Request('POST', '/api/auth/login', headers: ['Content-Type' => 'application/json'], rawBody: '{kaputt');
+
+        self::assertSame(403, $this->kernel($router)->handle($request)->status());
+    }
+
+    private function kernel(Router $router, bool $debug = false, ?Container $container = null, string $frontendUrl = 'http://localhost:5173'): Kernel
     {
         return new Kernel(
             $container ?? new Container(),
             $router,
             new Logger($this->logFile),
-            new Config(['app' => ['debug' => $debug]]),
+            new Config(['app' => ['debug' => $debug, 'frontend_url' => $frontendUrl]]),
         );
     }
 
