@@ -101,6 +101,9 @@ export const updateParcel = (id, parcelData) => put(`parcels/${id}`, parcelData)
 export const deleteParcel = (id) => del(`parcels/${id}`);
 // Vorstand: Benachrichtigung an den Pächter der Parzelle. data: { type, title, body? }
 export const sendParcelNotification = (parcelId, data) => post(`parcels/${parcelId}/notifications`, data);
+// Pflichtstunden des Pächters im laufenden Jahr: { year, hours, required }
+export const getParcelWorkHours = (parcelId) => get(`parcels/${parcelId}/arbeitsstunden`);
+export const setParcelWorkHours = (parcelId, hours) => put(`parcels/${parcelId}/arbeitsstunden`, { hours });
 export const releaseParcel = (id) => post(`parcels/${id}/release`);
 
 //Warteliste
@@ -142,6 +145,8 @@ export const getInvoices = () => get('mein-garten/rechnungen');
 // Nur die URL (für <a href>): der Browser öffnet oder speichert das PDF selbst
 export const invoicePdfUrl = (invoiceId, params) =>
     `${BASE_URL}mein-garten/rechnungen/${invoiceId}/pdf` + query(params);
+
+export const getMyWorkHours = () => get('mein-garten/arbeitsstunden');
 
 export const getNotifications = () => get('mein-garten/benachrichtigungen');
 export const readNotification = (id) => put(`mein-garten/benachrichtigungen/${id}/read`);
