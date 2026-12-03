@@ -1,0 +1,43 @@
+/* Gleiche Trennlinie und Abstände wie ParzellenNachricht */
+.wrapper {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(15, 31, 23, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.input {
+  width: 80px;
+  padding: 6px 10px;
+  text-align: right;
+  font: inherit;
+  color: var(--color-text);
+  background-color: var(--color-bg-card);
+  border: 1.5px solid rgba(15, 31, 23, 0.18);
+  border-radius: var(--radius-md);
+}
+
+.input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(82, 183, 136, 0.28);
+}
+
+.input[aria-invalid='true'] {
+  border-color: #c2410c;
+}

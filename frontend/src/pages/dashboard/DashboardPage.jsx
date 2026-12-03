@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { getInvoices, getMyMeters } from '../../api/api.js';
+import { getInvoices, getMyMeters, getMyWorkHours } from '../../api/api.js';
 import { useApi } from '../../hooks/useApi.js';
 import { useNotifications } from '../../hooks/useNotifications.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
@@ -20,9 +20,11 @@ function OverviewCard({ title, to, loading, error, children }) {
                 {error && <p className="reading-form__error">{error}</p>}
                 {!loading && !error && children}
             </div>
-            <Link className="overview-card__link" to={to}>
-                Alle anzeigen →
-            </Link>
+            {to && (
+                <Link className="overview-card__link" to={to}>
+                    Alle anzeigen →
+                </Link>
+            )}
         </article>
     );
 }
@@ -104,7 +106,32 @@ function NotificationsSummary({ data }) {
     );
 }
 
+function WorkHoursSummary({ data }) {
+    const done = data.hours >= data.required;
+    const percent = data.required > 0 ? Math.min(100, (data.hours / data.required) * 100) : 100;
+
+    return (
+        <>
+            <p className="overview-card__value">
+                {numberFormat.format(data.hours)} / {numberFormat.format(data.required)} <small>Std.</small>
+            </p>
+            <div
+                className="progress"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={data.required}
+                aria-valuenow={data.hours}
+                aria-label={`Pflichtstunden ${data.year}`}
+            >
+                <div className={`progress__bar ${done ? 'progress__bar--done' : ''}`} style={{ width: `${percent}%` }} />
+            </div>
+            <p>{done ? 'Erledigt, danke!' : `Noch ${numberFormat.format(data.required - data.hours)} Stunden offen.`}</p>
+        </>
+    );
+}
+
 export default function DashboardPage() {
+    const workHours = useApi(getMyWorkHours);
     const meters = useApi(getMyMeters);
     const invoices = useApi(getInvoices);
     const notifications = useNotifications();
@@ -121,6 +148,9 @@ export default function DashboardPage() {
                 </OverviewCard>
                 <OverviewCard title="Zähler" to="zaehler" {...meters}>
                     <MetersSummary meters={meters.data} />
+                </OverviewCard>
+                <OverviewCard title={`Pflichtstunden ${new Date().getFullYear()}`} {...workHours}>
+                    <WorkHoursSummary data={workHours.data} />
                 </OverviewCard>
             </div>
         </>

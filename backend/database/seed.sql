@@ -268,6 +268,11 @@ WHERE t.title = 'Hecke schneiden'
 ORDER BY u.id
 LIMIT 2;
 
+-- Pflichtstunden im laufenden Jahr: Anna (3) hat 4 von 10, ein anderer Pächter (4) alle
+INSERT INTO work_hours (user_id, year, hours) VALUES
+(3, YEAR(CURDATE()), 4),
+(4, YEAR(CURDATE()), 10.5);
+
 -- ------------------------------------------------------------
 -- Warteliste: die drei Bewerber mit unterschiedlichen Wünschen
 -- ------------------------------------------------------------
