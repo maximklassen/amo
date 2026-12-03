@@ -274,6 +274,23 @@ INSERT INTO work_hours (user_id, year, hours) VALUES
 (4, YEAR(CURDATE()), 10.5);
 
 -- ------------------------------------------------------------
+-- Geräteverleih: Geräte und Buchungen (relativ zum Importdatum)
+-- ------------------------------------------------------------
+INSERT INTO equipment (id, name, description) VALUES
+(1, 'Rasenmäher', 'Benzin, 46 cm Schnittbreite. Bitte vollgetankt zurückgeben.'),
+(2, 'Vertikutierer', 'Elektrisch, Kabel 25 m liegt bei.'),
+(3, 'Gartenhäcksler', 'Für Äste bis 4 cm. Schutzbrille im Geräteschuppen.'),
+(4, 'Schubkarre', NULL),
+(5, 'Heckenschere', 'Akku, zwei Akkus und Ladegerät.'),
+(6, 'Leiter', 'Stehleiter, 3 m.');
+
+-- Anna (3): Rasenmäher in 2 Tagen; ein anderer Pächter (4): Häcksler ab heute
+INSERT INTO equipment_bookings (equipment_id, user_id, starts_on, ends_on) VALUES
+(1, 3, DATE_ADD(CURDATE(), INTERVAL 2 DAY), DATE_ADD(CURDATE(), INTERVAL 3 DAY)),
+(3, 4, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 2 DAY)),
+(1, 4, DATE_ADD(CURDATE(), INTERVAL 7 DAY), DATE_ADD(CURDATE(), INTERVAL 7 DAY));
+
+-- ------------------------------------------------------------
 -- Warteliste: die drei Bewerber mit unterschiedlichen Wünschen
 -- ------------------------------------------------------------
 INSERT INTO waitlist (user_id, pref_min_size, pref_max_size, wants_water, wants_power, wants_hut)

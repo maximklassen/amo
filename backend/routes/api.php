@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\EquipmentController;
 use App\Controllers\HealthController;
 use App\Controllers\InvoiceController;
 use App\Controllers\MetersController;
@@ -44,6 +45,15 @@ return static function (Router $router): void {
             $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
             $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
             $r->get('/arbeitsstunden', [WorkHoursController::class, 'mine']);
+        });
+
+        // Geräteverleih: buchen für Pächter und Vorstand, Geräte verwalten nur der Vorstand
+        $r->group('/geraete', [PaechterMiddleware::class], function (Router $r): void {
+            $r->get('', [EquipmentController::class, 'index']);
+            $r->post('', [EquipmentController::class, 'create'], [VorstandMiddleware::class]);
+            $r->delete('/{id:\d+}', [EquipmentController::class, 'remove'], [VorstandMiddleware::class]);
+            $r->post('/{id:\d+}/buchungen', [EquipmentController::class, 'book']);
+            $r->delete('/buchungen/{id:\d+}', [EquipmentController::class, 'cancel']);
         });
 
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
