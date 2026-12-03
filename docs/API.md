@@ -411,12 +411,24 @@ Zugriff: `vorstand`. Bietet dem Eintrag eine **freie** Parzelle an. Ändert noch
 ```json
 { "parcel_id": 6 }
 ```
-→ `200` Eintrag (`status: "angeboten"`)
+→ `200` Eintrag (`status: "angeboten"`). Der Bewerber bekommt eine Benachrichtigung (`notifications`, Art `hinweis`, Link `/warteliste`).
 Fehler: `400` · `403` · `404` Eintrag/Parzelle fehlt · `409` Eintrag wartet nicht mehr · `409` Parzelle nicht `frei` · `409` Parzelle schon einem anderen Bewerber angeboten
 
+### POST `/api/waitlist`
+Zugriff: `bewerber`. Setzt den Benutzer mit seinen Wünschen auf die Warteliste (Status `wartend`). Alle Felder sind optional:
+```json
+{ "pref_min_size": 250, "pref_max_size": 400, "wants_water": true, "wants_power": false, "wants_hut": false }
+```
+→ `201` Eintrag (mit `queue_position`)
+Fehler: `400` (Größe 1–10000, `pref_max_size` ≥ `pref_min_size`, Boolean-Felder) · `401` · `403` Vorstand · `409` Pächter · `409` es gibt schon einen offenen Eintrag (`wartend`/`angeboten`). Nach `abgelehnt`/`zurueckgezogen` ist eine neue Bewerbung möglich (Platz am Ende der Schlange).
+
 ### GET `/api/waitlist/my`
-Zugriff: eingeloggt. Der eigene (jüngste) Eintrag, mit `offered_parcel` bei offenem Angebot.
+Zugriff: eingeloggt. Der eigene (jüngste) Eintrag, mit `offered_parcel` bei offenem Angebot und `queue_position` (1 = als Nächstes dran, nur bei `wartend`, sonst `null`).
 → `200` Eintrag oder `null`
+
+### POST `/api/waitlist/3/withdraw`
+Zugriff: nur der Besitzer des Eintrags. Kein Body. Eintrag `wartend` oder `angeboten` → `zurueckgezogen` (ein offenes Angebot wird damit frei für andere).
+→ `200` Eintrag · Fehler: `401` · `403` fremder Eintrag · `404` · `409` Bewerbung schon abgeschlossen
 
 ### POST `/api/waitlist/3/accept`
 Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body.
@@ -458,7 +470,9 @@ Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body. Eintrag → `abge
 | PUT | /api/leases/{id}/terminate | vorstand / eigener Pächter |
 | GET | /api/waitlist | vorstand |
 | POST | /api/waitlist/{id}/offer | vorstand |
+| POST | /api/waitlist | bewerber |
 | GET | /api/waitlist/my | eingeloggt |
+| POST | /api/waitlist/{id}/withdraw | eingeloggt (eigener Eintrag) |
 | POST | /api/waitlist/{id}/accept | eingeloggt (eigenes Angebot) |
 | POST | /api/waitlist/{id}/decline | eingeloggt (eigenes Angebot) |
 | GET | /api/users | vorstand |

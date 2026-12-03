@@ -104,7 +104,7 @@ final class ProfileTest extends ApiTestCase
     {
         $token = $this->loginAs('paechter');
 
-        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'geheim123', 'new_password' => 'neuesPasswort1'], $token);
+        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'geheim123', 'new_password' => 'NeuesPasswort1!'], $token);
 
         self::assertSame(200, $status);
         self::assertSame(['ok' => true], $body['response']);
@@ -116,14 +116,14 @@ final class ProfileTest extends ApiTestCase
         $this->call('POST', '/api/auth/logout', [], $token);
         $guestToken = $this->csrfToken();
         self::assertSame(401, $this->call('POST', '/api/auth/login', ['email' => 'u@example.de', 'password' => 'geheim123'], $guestToken)[0]);
-        self::assertSame(200, $this->call('POST', '/api/auth/login', ['email' => 'u@example.de', 'password' => 'neuesPasswort1'], $guestToken)[0]);
+        self::assertSame(200, $this->call('POST', '/api/auth/login', ['email' => 'u@example.de', 'password' => 'NeuesPasswort1!'], $guestToken)[0]);
     }
 
     public function testWrongOldPasswordReturns400NotUnauthorized(): void
     {
         $token = $this->loginAs('paechter');
 
-        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'falsch', 'new_password' => 'neuesPasswort1'], $token);
+        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'falsch', 'new_password' => 'NeuesPasswort1!'], $token);
 
         self::assertSame(400, $status); // nicht 401: das Frontend würde sonst abmelden
         self::assertSame('Das alte Passwort ist falsch', $body['message']);
@@ -140,11 +140,21 @@ final class ProfileTest extends ApiTestCase
         self::assertArrayHasKey('new_password', $body['response']['errors']);
     }
 
-    public function testNewPasswordMustDifferFromOld(): void
+    public function testNewPasswordMustBeComplex(): void
     {
         $token = $this->loginAs('paechter');
 
-        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'geheim123', 'new_password' => 'geheim123'], $token);
+        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'geheim123', 'new_password' => 'nurkleinbuchstaben1'], $token);
+
+        self::assertSame(400, $status);
+        self::assertArrayHasKey('new_password', $body['response']['errors']);
+    }
+
+    public function testNewPasswordMustDifferFromOld(): void
+    {
+        $token = $this->loginAs('paechter', 'u@example.de', 'Geheim123!');
+
+        [$status, $body] = $this->call('PUT', '/api/profile/password', ['old_password' => 'Geheim123!', 'new_password' => 'Geheim123!'], $token);
 
         self::assertSame(400, $status);
         self::assertArrayHasKey('new_password', $body['response']['errors']);
@@ -155,7 +165,7 @@ final class ProfileTest extends ApiTestCase
         $token = $this->loginAs('paechter');
         $before = $this->db->scalar('SELECT password_hash FROM users');
 
-        $this->call('PUT', '/api/profile/password', ['old_password' => 'falsch', 'new_password' => 'neuesPasswort1'], $token);
+        $this->call('PUT', '/api/profile/password', ['old_password' => 'falsch', 'new_password' => 'NeuesPasswort1!'], $token);
 
         self::assertSame($before, $this->db->scalar('SELECT password_hash FROM users'));
     }

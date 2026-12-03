@@ -62,7 +62,7 @@ final class ProfileController
         $data = $this->validator->validated($request->body(), [
             'old_password' => ['required', 'string', 'max_bytes:255', 'no_trim'],
             // bcrypt verarbeitet maximal 72 Bytes
-            'new_password' => ['required', 'string', 'min:' . $minLength, 'max_bytes:72', 'no_trim'],
+            'new_password' => ['required', 'string', 'min:' . $minLength, 'strong_password', 'max_bytes:72', 'no_trim'],
         ]);
 
         if ($data['old_password'] === $data['new_password']) {

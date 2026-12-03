@@ -124,3 +124,89 @@
   font-size: 0.9375rem;
   color: var(--color-text);
 }
+
+/* ---- Bearbeitung (Vorstand) ---- */
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.statusLabel {
+  font-weight: 500;
+  color: rgba(15, 31, 23, 0.7);
+}
+
+.statusSelect {
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 700;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.sizeInput {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.numberInput {
+  width: 90px;
+  padding: 6px 10px;
+  text-align: right;
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  background-color: var(--color-bg-card);
+  border: 1.5px solid rgba(15, 31, 23, 0.18);
+  border-radius: var(--radius-md);
+}
+
+.numberInput:focus,
+.statusSelect:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(82, 183, 136, 0.28);
+}
+
+.inputError { border-color: #c2410c; }
+
+.fieldError {
+  font-size: 0.8125rem;
+  color: #c2410c;
+}
+
+.featureCheck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  cursor: pointer;
+}
+
+.featureCheck input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.editForm > button {
+  margin-top: 16px;
+  align-self: stretch;
+  justify-content: center;
+}

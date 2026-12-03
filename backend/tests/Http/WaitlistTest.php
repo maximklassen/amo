@@ -32,6 +32,11 @@ final class WaitlistTest extends ApiTestCase
             wants_water BOOLEAN NOT NULL DEFAULT 0, wants_power BOOLEAN NOT NULL DEFAULT 0, wants_hut BOOLEAN NOT NULL DEFAULT 0,
             status VARCHAR(20) NOT NULL DEFAULT \'wartend\', offered_parcel_id INTEGER NULL)');
 
+        $this->db->execute('CREATE TABLE notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL DEFAULT \'info\',
+            title VARCHAR(150) NOT NULL, body TEXT NULL, link VARCHAR(255) NULL, read_at DATETIME NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+
         $this->insertUser('klaus@example.de', 'geheim123', 'vorstand');
         $this->annaId = $this->insertUser('anna@example.de', 'geheim123', 'paechter');
         $this->ninaId = $this->insertUser('nina@example.de', 'geheim123', 'bewerber');
@@ -338,5 +343,144 @@ final class WaitlistTest extends ApiTestCase
 
         self::assertSame(403, $this->call('POST', "/api/waitlist/{$this->entryNina}/accept")[0]);
         self::assertSame(403, $this->call('POST', "/api/waitlist/{$this->entryNina}/decline")[0]);
+    }
+
+    // ---------- Bewerbung und Zurückziehen ----------
+
+    public function testApplicantJoinsWaitlistWithWishes(): void
+    {
+        $token = $this->actAs('bewerber', 'neu@example.de');
+
+        [$status, $body] = $this->call('POST', '/api/waitlist', [
+            'pref_min_size' => 200, 'pref_max_size' => 400, 'wants_water' => true, 'wants_hut' => true,
+        ], $token);
+
+        self::assertSame(201, $status);
+        self::assertSame('wartend', $body['response']['status']);
+        self::assertSame(200, $body['response']['pref_min_size']);
+        self::assertSame(400, $body['response']['pref_max_size']);
+        self::assertTrue($body['response']['wants_water']);
+        self::assertFalse($body['response']['wants_power']);
+        self::assertTrue($body['response']['wants_hut']);
+        self::assertSame(3, $body['response']['queue_position']); // hinter Nina und Oskar
+    }
+
+    public function testWishesAreOptional(): void
+    {
+        $token = $this->actAs('bewerber', 'neu@example.de');
+
+        [$status, $body] = $this->call('POST', '/api/waitlist', [], $token);
+
+        self::assertSame(201, $status);
+        self::assertNull($body['response']['pref_min_size']);
+        self::assertFalse($body['response']['wants_water']);
+    }
+
+    public function testApplyValidatesWishes(): void
+    {
+        $token = $this->actAs('bewerber', 'neu@example.de');
+
+        [$status, $body] = $this->call('POST', '/api/waitlist', ['pref_min_size' => 400, 'pref_max_size' => 200], $token);
+        self::assertSame(400, $status);
+        self::assertArrayHasKey('pref_max_size', $body['response']['errors']);
+
+        [, $body] = $this->call('POST', '/api/waitlist', ['pref_min_size' => 0, 'wants_water' => 'ja'], $token);
+        self::assertArrayHasKey('pref_min_size', $body['response']['errors']);
+        self::assertArrayHasKey('wants_water', $body['response']['errors']);
+
+        self::assertSame(0, (int) $this->db->first("SELECT COUNT(*) AS c FROM waitlist WHERE user_id NOT IN ({$this->ninaId}, {$this->oskarId})")['c']);
+    }
+
+    public function testSecondApplicationWhileOpenReturns409(): void
+    {
+        $token = $this->actAs('bewerber', 'nina@example.de');
+
+        [$status, $body] = $this->call('POST', '/api/waitlist', [], $token);
+
+        self::assertSame(409, $status);
+        self::assertSame('Du stehst bereits auf der Warteliste', $body['message']);
+    }
+
+    public function testCanApplyAgainAfterDecline(): void
+    {
+        $this->offerAsVorstand($this->entryNina, 1);
+        $token = $this->actAs('bewerber', 'nina@example.de');
+        $this->call('POST', "/api/waitlist/{$this->entryNina}/decline", null, $token);
+
+        self::assertSame(201, $this->call('POST', '/api/waitlist', ['wants_power' => true], $token)[0]);
+        self::assertSame('wartend', $this->call('GET', '/api/waitlist/my')[1]['response']['status']);
+    }
+
+    public function testTenantAndVorstandCannotApply(): void
+    {
+        $tenant = $this->actAs('paechter', 'anna@example.de');
+        self::assertSame(409, $this->call('POST', '/api/waitlist', [], $tenant)[0]);
+
+        $vorstand = $this->actAs('vorstand', 'klaus@example.de');
+        self::assertSame(403, $this->call('POST', '/api/waitlist', [], $vorstand)[0]);
+    }
+
+    public function testGuestCannotApply(): void
+    {
+        $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
+
+        self::assertSame(401, $this->call('POST', '/api/waitlist', [], $token)[0]);
+    }
+
+    public function testMyEntryShowsQueuePositionOnlyWhileWaiting(): void
+    {
+        $this->actAs('bewerber', 'oskar@example.de');
+        self::assertSame(2, $this->call('GET', '/api/waitlist/my')[1]['response']['queue_position']);
+
+        $this->offerAsVorstand($this->entryOskar, 1);
+        $this->actAs('bewerber', 'oskar@example.de');
+        self::assertNull($this->call('GET', '/api/waitlist/my')[1]['response']['queue_position']);
+    }
+
+    public function testApplicantWithdrawsWaitingEntry(): void
+    {
+        $token = $this->actAs('bewerber', 'nina@example.de');
+
+        [$status, $body] = $this->call('POST', "/api/waitlist/{$this->entryNina}/withdraw", null, $token);
+
+        self::assertSame(200, $status);
+        self::assertSame('zurueckgezogen', $body['response']['status']);
+    }
+
+    public function testWithdrawingAnOfferFreesTheParcelForOthers(): void
+    {
+        $this->offerAsVorstand($this->entryNina, 1);
+        $token = $this->actAs('bewerber', 'nina@example.de');
+        self::assertSame(200, $this->call('POST', "/api/waitlist/{$this->entryNina}/withdraw", null, $token)[0]);
+
+        self::assertSame(200, $this->offerAsVorstand($this->entryOskar, 1)[0]);
+    }
+
+    public function testWithdrawRejectsForeignAndClosedEntries(): void
+    {
+        $token = $this->actAs('bewerber', 'oskar@example.de');
+        self::assertSame(403, $this->call('POST', "/api/waitlist/{$this->entryNina}/withdraw", null, $token)[0]);
+
+        $this->call('POST', "/api/waitlist/{$this->entryOskar}/withdraw", null, $token);
+        self::assertSame(409, $this->call('POST', "/api/waitlist/{$this->entryOskar}/withdraw", null, $token)[0]);
+        self::assertSame(404, $this->call('POST', '/api/waitlist/99/withdraw', null, $token)[0]);
+    }
+
+    public function testOfferCreatesNotificationForApplicant(): void
+    {
+        $this->offerAsVorstand($this->entryNina, 1);
+
+        $row = $this->db->first('SELECT * FROM notifications');
+        self::assertSame($this->ninaId, (int) $row['user_id']);
+        self::assertSame('Parzelle angeboten', $row['title']);
+        self::assertStringContainsString('Parzelle 1 (300 m²)', $row['body']);
+        self::assertSame('/warteliste', $row['link']);
+    }
+
+    public function testFailedOfferCreatesNoNotification(): void
+    {
+        $this->offerAsVorstand($this->entryNina, 2); // Parzelle 2 ist verpachtet
+
+        self::assertSame(0, (int) $this->db->first('SELECT COUNT(*) AS c FROM notifications')['c']);
     }
 }

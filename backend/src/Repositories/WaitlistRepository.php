@@ -60,7 +60,48 @@ final class WaitlistRepository
     {
         $row = $this->db->first(self::SELECT . ' WHERE w.user_id = :id ORDER BY w.applied_at DESC, w.id DESC LIMIT 1', ['id' => $userId]);
 
-        return $row === null ? null : $this->format($row);
+        if ($row === null) {
+            return null;
+        }
+
+        $entry = $this->format($row);
+
+        // Platz in der Warteschlange (1 = als Nächstes dran), nur für wartende Bewerber
+        $entry['queue_position'] = $entry['status'] === 'wartend' ? 1 + (int) $this->db->scalar(
+            "SELECT COUNT(*) FROM waitlist WHERE status = 'wartend' AND (applied_at < :at1 OR (applied_at = :at2 AND id < :id))",
+            ['at1' => $entry['applied_at'], 'at2' => $entry['applied_at'], 'id' => $entry['id']],
+        ) : null;
+
+        return $entry;
+    }
+
+    /** Hat der Benutzer einen offenen Eintrag (wartend oder angeboten)? */
+    public function hasOpenEntry(int $userId): bool
+    {
+        return (int) $this->db->scalar(
+            "SELECT COUNT(*) FROM waitlist WHERE user_id = :id AND status IN ('wartend', 'angeboten')",
+            ['id' => $userId],
+        ) > 0;
+    }
+
+    /**
+     * Neue Bewerbung (Status "wartend").
+     *
+     * @param array{pref_min_size: ?int, pref_max_size: ?int, wants_water: bool, wants_power: bool, wants_hut: bool} $prefs
+     * @return int ID des Eintrags
+     */
+    public function create(int $userId, array $prefs): int
+    {
+        return (int) $this->db->insert('waitlist', [
+            'user_id'       => $userId,
+            'applied_at'    => date('Y-m-d H:i:s'),
+            'pref_min_size' => $prefs['pref_min_size'],
+            'pref_max_size' => $prefs['pref_max_size'],
+            'wants_water'   => (int) $prefs['wants_water'],
+            'wants_power'   => (int) $prefs['wants_power'],
+            'wants_hut'     => (int) $prefs['wants_hut'],
+            'status'        => 'wartend',
+        ]);
     }
 
     /** Ist diese Parzelle gerade schon einem anderen Bewerber angeboten? */

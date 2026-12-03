@@ -99,7 +99,20 @@ export const getParcel = (id, params) => get(`parcels/${id}` + query(params));
 export const createParcel = (parcelData) => post('parcels', parcelData);
 export const updateParcel = (id, parcelData) => put(`parcels/${id}`, parcelData);
 export const deleteParcel = (id) => del(`parcels/${id}`);
+// Vorstand: Benachrichtigung an den Pächter der Parzelle. data: { type, title, body? }
+export const sendParcelNotification = (parcelId, data) => post(`parcels/${parcelId}/notifications`, data);
 export const releaseParcel = (id) => post(`parcels/${id}/release`);
+
+//Warteliste
+
+export const getWaitlist = (params) => get('waitlist' + query(params));                       // Vorstand: alle Einträge
+export const getMyWaitlistEntry = () => get('waitlist/my');                                   // eigener (jüngster) Eintrag oder null
+// wishes: { pref_min_size?, pref_max_size?, wants_water?, wants_power?, wants_hut? }
+export const applyToWaitlist = (wishes) => post('waitlist', wishes);
+export const withdrawApplication = (id) => post(`waitlist/${id}/withdraw`);
+export const offerParcel = (id, parcelId) => post(`waitlist/${id}/offer`, { parcel_id: parcelId });   // Vorstand
+export const acceptOffer = (id) => post(`waitlist/${id}/accept`);                             // -> { lease, parcel, user }
+export const declineOffer = (id) => post(`waitlist/${id}/decline`);
 
 //Pachtverträge
 

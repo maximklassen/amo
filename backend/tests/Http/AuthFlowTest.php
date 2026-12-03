@@ -29,7 +29,7 @@ final class AuthFlowTest extends ApiTestCase
 
         // 2) Registrieren (eingeloggt, 201)
         [$status, $body] = $this->call('POST', '/api/auth/register', [
-            'email' => 'Anna@Example.de', 'password' => 'geheim123',
+            'email' => 'Anna@Example.de', 'password' => 'Geheim123!',
             'first_name' => 'Anna', 'last_name' => 'Beispiel',
         ], $token);
         self::assertSame(201, $status);
@@ -54,7 +54,7 @@ final class AuthFlowTest extends ApiTestCase
         $token = $body['response']['csrf_token'];
 
         // 6) Login
-        [$status, $body] = $this->call('POST', '/api/auth/login', ['email' => 'anna@example.de', 'password' => 'geheim123'], $token);
+        [$status, $body] = $this->call('POST', '/api/auth/login', ['email' => 'anna@example.de', 'password' => 'Geheim123!'], $token);
         self::assertSame(200, $status);
         self::assertSame('anna@example.de', $body['response']['user']['email']);
     }
@@ -79,6 +79,33 @@ final class AuthFlowTest extends ApiTestCase
         self::assertSame(401, $status);
     }
 
+    public function testRegisterRejectsWeakPasswords(): void
+    {
+        $weak = ['Ab1!xyz' /* zu kurz */, 'geheim123!' /* ohne Großbuchstabe */, 'GEHEIM123!' /* ohne Kleinbuchstabe */,
+                 'Geheimes!Passwort' /* ohne Ziffer */, 'Geheim12345' /* ohne Sonderzeichen */];
+        $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
+
+        foreach ($weak as $password) {
+            $data = ['email' => 'anna@example.de', 'password' => $password, 'first_name' => 'Anna', 'last_name' => 'B'];
+            [$status, $body] = $this->call('POST', '/api/auth/register', $data, $token);
+
+            self::assertSame(400, $status, $password);
+            self::assertArrayHasKey('password', $body['response']['errors'], $password);
+        }
+
+        self::assertSame(401, $this->call('GET', '/api/profile')[0]); // nichts angelegt, nicht angemeldet
+    }
+
+    public function testRegisterRejectsWeakPasswordWithComplexityMessage(): void
+    {
+        $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
+        $data = ['email' => 'anna@example.de', 'password' => 'geheim1234', 'first_name' => 'Anna', 'last_name' => 'B'];
+
+        [, $body] = $this->call('POST', '/api/auth/register', $data, $token);
+
+        self::assertSame('Bitte Groß- und Kleinbuchstaben, eine Ziffer und ein Sonderzeichen verwenden', $body['response']['errors']['password']);
+    }
+
     public function testRegisterValidationErrorsAreListedPerField(): void
     {
         $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
@@ -97,7 +124,7 @@ final class AuthFlowTest extends ApiTestCase
     public function testDuplicateRegistrationReturns409(): void
     {
         $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
-        $data = ['email' => 'anna@example.de', 'password' => 'geheim123', 'first_name' => 'Anna', 'last_name' => 'B'];
+        $data = ['email' => 'anna@example.de', 'password' => 'Geheim123!', 'first_name' => 'Anna', 'last_name' => 'B'];
         $this->call('POST', '/api/auth/register', $data, $token);
         $this->call('POST', '/api/auth/logout', [], $this->call('GET', '/api/auth/me')[1]['response']['csrf_token']);
 
@@ -121,7 +148,7 @@ final class AuthFlowTest extends ApiTestCase
     public function testRoleFromDatabaseIsUsedForExistingSession(): void
     {
         $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
-        $this->call('POST', '/api/auth/register', ['email' => 'a@example.de', 'password' => 'geheim123', 'first_name' => 'A', 'last_name' => 'B'], $token);
+        $this->call('POST', '/api/auth/register', ['email' => 'a@example.de', 'password' => 'Geheim123!', 'first_name' => 'A', 'last_name' => 'B'], $token);
 
         $this->db->execute("UPDATE users SET role = 'vorstand'");
 

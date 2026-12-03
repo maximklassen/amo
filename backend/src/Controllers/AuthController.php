@@ -43,7 +43,7 @@ final class AuthController
         $data = $this->validator->validated($request->body(), [
             'email'      => ['required', 'string', 'email', 'max:255', 'lowercase'],
             // bcrypt verarbeitet maximal 72 Bytes, daher die Obergrenze
-            'password'   => ['required', 'string', 'min:' . $minLength, 'max_bytes:72', 'no_trim'],
+            'password'   => ['required', 'string', 'min:' . $minLength, 'strong_password', 'max_bytes:72', 'no_trim'],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name'  => ['required', 'string', 'max:100'],
             'phone'      => ['string', 'phone'],

@@ -103,6 +103,14 @@ export default function Header () {
               >
                 Schwarzes Brett
               </NavLink>
+              <NavLink
+                to="/profil"
+                className={({ isActive }) =>
+                  `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                }
+              >
+                Profil
+              </NavLink>
             </>
           )}
         </nav>
