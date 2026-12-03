@@ -34,6 +34,7 @@ abstract class AuthTestCase extends TestCase
             email VARCHAR(255) NOT NULL UNIQUE,
             password_hash VARCHAR(255) NOT NULL,
             role VARCHAR(20) NOT NULL DEFAULT \'bewerber\',
+            blocked_at DATETIME NULL,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         )');
         $this->db->execute('CREATE TABLE users_data (

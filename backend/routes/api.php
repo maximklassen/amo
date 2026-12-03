@@ -10,6 +10,7 @@ use App\Controllers\MetersController;
 use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
 use App\Controllers\NotificationController;
+use App\Controllers\UserAdminController;
 use App\Controllers\WaitlistController;
 use App\Controllers\WorkHoursController;
 use App\Http\Middleware\AuthMiddleware;
@@ -63,6 +64,14 @@ return static function (Router $router): void {
             $r->delete('/buchungen/{id:\d+}', [EquipmentController::class, 'cancel']);
         });
 
+        // Mitgliederverwaltung (nur Vorstand)
+        $r->group('/admin/users', [AuthMiddleware::class, VorstandMiddleware::class], function (Router $r): void {
+            $r->get('', [UserAdminController::class, 'index']);
+            $r->put('/{id:\d+}/role', [UserAdminController::class, 'changeRole']);
+            $r->post('/{id:\d+}/block', [UserAdminController::class, 'block']);
+            $r->post('/{id:\d+}/unblock', [UserAdminController::class, 'unblock']);
+        });
+
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
         $r->get('/parcels', [ParcelController::class, 'index']);
         $r->get('/parcels/{id:\d+}', [ParcelController::class, 'show']);
@@ -72,7 +81,7 @@ return static function (Router $router): void {
         // Pflichtstunden des Pächters im laufenden Jahr
         $r->get('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'forParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
         $r->put('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'setForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
-
+        
         // Warteliste und Parzellenangebote: Vorstand bietet an, der Bewerber nimmt an oder lehnt ab
         $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {
             $r->get('', [WaitlistController::class, 'index'], [VorstandMiddleware::class]);

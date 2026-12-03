@@ -107,6 +107,16 @@ export default function Header () {
               >
                 Schwarzes Brett
               </NavLink>
+              {user.role === 'vorstand' && (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                  }
+                >
+                  Verwaltung
+                </NavLink>
+              )}
                 </>
               ) : (
                 <>
@@ -210,6 +220,7 @@ export default function Header () {
               <NavLink to="/parzellen"      onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Parzellen</NavLink>
               <NavLink to="/geraete"        onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Geräteverleih</NavLink>
               <NavLink to="/schwarzes-brett" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Schwarzes Brett</NavLink>
+              {user.role === 'vorstand' && <NavLink to="/admin" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Verwaltung</NavLink>}
                 </>
               ) : (
                 <>

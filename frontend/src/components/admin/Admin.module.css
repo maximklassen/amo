@@ -1,0 +1,28 @@
+.page { padding: 40px 0 72px; }
+
+.tabs { display: flex; gap: 4px; margin: 20px 0 24px; border-bottom: 1px solid var(--color-border); overflow-x: auto; }
+.tab { padding: 10px 18px; border: none; background: transparent; font: inherit; font-weight: 600; color: var(--color-text-muted); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+.tabActive { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+.search { flex: 1 1 240px; min-width: 200px; padding: 9px 12px; font: inherit; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-card); }
+.select { padding: 9px 10px; font: inherit; border: 1.5px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-card); }
+.select:disabled { opacity: 0.6; }
+
+.muted { color: rgba(15, 31, 23, 0.6); font-size: 0.875rem; }
+.empty { padding: 28px 0; color: rgba(15, 31, 23, 0.65); }
+
+.tableWrap { overflow-x: auto; background-color: var(--color-bg-card); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.table th { text-align: left; padding: 14px 16px; font-size: 0.8125rem; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(15, 31, 23, 0.55); border-bottom: 1px solid rgba(15, 31, 23, 0.12); }
+.table td { padding: 12px 16px; vertical-align: middle; border-bottom: 1px solid rgba(15, 31, 23, 0.08); }
+.table tr:last-child td { border-bottom: none; }
+.rowBlocked td { background: #fef2f2; }
+
+.badge { display: inline-block; padding: 3px 10px; font-size: 0.8125rem; font-weight: 700; border-radius: var(--radius-full); }
+.badgeActive { background: #b7e4c7; color: #1b4332; }
+.badgeBlocked { background: #fee2e2; color: #991b1b; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.danger { border-color: #b91c1c; color: #b91c1c; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

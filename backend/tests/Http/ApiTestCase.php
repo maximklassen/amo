@@ -96,12 +96,14 @@ abstract class ApiTestCase extends AuthTestCase
             'session' => ['idle_minutes' => 120],
         ], 'app' => ['debug' => true]]);
         $container->instance(Config::class, $config);
+        $logger = new Logger($this->logFile);
+        $container->instance(Logger::class, $logger);
         $container->share(Csrf::class, Auth::class);
 
         $router = new Router();
         (require dirname(__DIR__, 2) . '/routes/api.php')($router);
 
-        $kernel = new Kernel($container, $router, new Logger($this->logFile), $config);
+        $kernel = new Kernel($container, $router, $logger, $config);
         $response = $kernel->handle(new Request($method, $path, query: $query, headers: $headers, rawBody: $raw, ip: '10.0.0.1'));
 
         return [$response->status(), json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR)];

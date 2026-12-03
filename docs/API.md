@@ -188,7 +188,7 @@ json($user);
 ### POST `/api/auth/register`
 Zugriff: öffentlich. Neuer Benutzer bekommt immer die Rolle `bewerber`.
 ```json
-{ "email": "max@example.com", "password": "Test1234!",
+{ "email": "max@example.com", "password": "test1234",
   "first_name": "Max", "last_name": "Neumann",
   "phone": "0511 123", "street": "Celler Straße 70", "city": "Hannover", "zip": "30161" }
 ```
@@ -197,12 +197,12 @@ Zugriff: öffentlich. Neuer Benutzer bekommt immer die Rolle `bewerber`.
 ```json
 { "id": 17, "email": "max@example.com", "role": "bewerber" }
 ```
-Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort zu schwach (mind. 8 Zeichen, Groß- und Kleinbuchstaben, Ziffer, Sonderzeichen) / PLZ nicht 5 Ziffern · `409` E-Mail existiert
+Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort < 8 Zeichen / PLZ nicht 5 Ziffern · `409` E-Mail existiert
 
 ### POST `/api/auth/login`
 Zugriff: öffentlich
 ```json
-{ "email": "anna.schulz@example.com", "password": "Test1234!" }
+{ "email": "anna.schulz@example.com", "password": "test1234" }
 ```
 → `200`
 ```json
@@ -243,7 +243,7 @@ Zugriff: eingeloggt. Ändert nur `users_data` des eingeloggten Benutzers.
 ### PUT `/api/profile/password`
 Zugriff: eingeloggt
 ```json
-{ "old_password": "Test1234!", "new_password": "NeuesPasswort1!" }
+{ "old_password": "test1234", "new_password": "neuesPasswort1" }
 ```
 → `200` `{ "ok": true }` · Fehler: `400` neues Passwort < 8 Zeichen · `401` altes Passwort falsch
 
@@ -364,28 +364,28 @@ Fehler: `400` `end_date` ≤ `start_date` · `403` fremder Vertrag (**Demo in Pr
 
 ## 5. Mitglieder (Verwaltung)
 
-### GET `/api/users`
-Zugriff: `vorstand`. Optional `?role=bewerber`.
-→ `200`
+Alle Routen: nur `vorstand` (sonst `401` / `403`). Migration: `database/migrations/2026-12-03-users-blocked.sql` (`users.blocked_at`).
+
+Mitglied in allen Antworten:
 ```json
-[ { "id": 14, "email": "max.neumann@example.com", "role": "bewerber", "created_at": "2025-02-03 19:00:00",
-    "first_name": "Max", "last_name": "Neumann", "parcel_number": null } ]
+{ "id": 14, "email": "max.neumann@example.com", "role": "bewerber", "first_name": "Max", "last_name": "Neumann",
+  "phone": null, "blocked": false, "blocked_at": null, "created_at": "2025-02-03 19:00:00" }
 ```
 
-### GET `/api/users/5`
-Zugriff: `vorstand` → `200` Profil + `leases` · Fehler: `403` · `404`
+### GET `/api/admin/users`
+Optional `?search=schulz` (Name oder E-Mail, Teilwort), `?role=bewerber`, `?blocked=true|false`.
+→ `200` Liste von Mitgliedern, sortiert nach Nachname · Fehler: `400` ungültiger Filter
 
-### PUT `/api/users/2/role`
-Zugriff: `vorstand`
+### PUT `/api/admin/users/{id}/role`
 ```json
 { "role": "paechter" }
 ```
-→ `200` Benutzer · Fehler: `400` ungültige Rolle / eigene Rolle ändern · `403` · `404`
+→ `200` Mitglied · Fehler: `400` ungültige Rolle · `404` · `409` `self` (eigene Rolle) oder `has_lease` (Pächter mit laufendem Pachtvertrag → Bewerber)
 
-### DELETE `/api/users/16`
-Zugriff: `vorstand`. `users_data` wird per `ON DELETE CASCADE` mitgelöscht.
-→ `200` `{ "ok": true }`
-Fehler: `400` sich selbst löschen · `403` · `404` · `409` Benutzer hat Pachtverträge (FK `RESTRICT`)
+### POST `/api/admin/users/{id}/block` · POST `/api/admin/users/{id}/unblock`
+Sperrt bzw. entsperrt das Konto. Ein gesperrtes Konto kann sich nicht anmelden (`403`, nur nach korrektem Passwort),
+eine offene Sitzung endet mit der nächsten Anfrage (`401`).
+→ `200` Mitglied · Fehler: `404` · `409` `self` (eigenes Konto sperren)
 
 ---
 
@@ -475,7 +475,7 @@ Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body. Eintrag → `abge
 | POST | /api/waitlist/{id}/withdraw | eingeloggt (eigener Eintrag) |
 | POST | /api/waitlist/{id}/accept | eingeloggt (eigenes Angebot) |
 | POST | /api/waitlist/{id}/decline | eingeloggt (eigenes Angebot) |
-| GET | /api/users | vorstand |
-| GET | /api/users/{id} | vorstand |
-| PUT | /api/users/{id}/role | vorstand |
-| DELETE | /api/users/{id} | vorstand |
+| GET | /api/admin/users | vorstand |
+| PUT | /api/admin/users/{id}/role | vorstand |
+| POST | /api/admin/users/{id}/block | vorstand |
+| POST | /api/admin/users/{id}/unblock | vorstand |

@@ -37,6 +37,7 @@ Status: ✅ erfüllt und belegt · ⚠️ teilweise / nur für die Entwicklung �
 | S-16 | Session-Fixation verhindern | `session_regenerate_id(true)` bei Registrierung, Login, Passwortwechsel und Logout; `use_strict_mode` | `AuthTest::testLoginRegeneratesSessionIdAndRotatesCsrfToken` | ✅ |
 | S-17 | Sichere Cookie-Eigenschaften | `HttpOnly`, `SameSite=Lax`, `Secure` (automatisch bei HTTPS), kein Session-ID in der URL, Cookie endet mit dem Browser | Code `NativeSession`; Secure nur auf HTTPS prüfbar | ✅ (Secure ⚠️ bis HTTPS) |
 | S-18 | Sitzung endet bei Inaktivität und beim Abmelden | 120 Minuten Inaktivität; Logout leert die Sitzung, rotiert Session-ID und CSRF-Token; gelöschtes Konto = sofort abgemeldet | `AuthTest::testIdleTimeoutEndsSession`, `testLogoutEndsSession…`, `testDeletedAccountLogsOutImmediately` | ✅ |
+| S-19 | Gesperrte Konten haben sofort keinen Zugang mehr | `users.blocked_at`: Login → 403 (erst nach korrektem Passwort), offene Sitzung endet bei der nächsten Anfrage; Vorstand kann sich nicht selbst sperren oder herabstufen; Rollen- und Sperr-Änderungen werden geloggt | `UserAdminTest` (11 Tests) | ✅ |
 
 ### C. Eingaben, Injection und Ausgaben (OWASP A03)
 

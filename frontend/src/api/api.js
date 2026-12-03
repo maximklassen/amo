@@ -127,11 +127,11 @@ export const terminateLease = (id, endDate) => put(`leases/${id}/terminate`, { e
 
 //Mitglieder
 
-// params: { role: 'bewerber' }
-export const getUsers = (params) => get('users' + query(params));
-export const getUser = (id) => get(`users/${id}`);
-export const changeUserRole = (id, role) => put(`users/${id}/role`, { role });
-export const deleteUser = (id) => del(`users/${id}`);
+// Vorstand: Mitgliederverwaltung. params: { search: 'schulz', role: 'bewerber', blocked: true }
+export const getUsers = (params) => get('admin/users' + query(params));
+export const changeUserRole = (id, role) => put(`admin/users/${id}/role`, { role });
+export const blockUser = (id) => post(`admin/users/${id}/block`);
+export const unblockUser = (id) => post(`admin/users/${id}/unblock`);
 
 //Zähler
 
