@@ -38,10 +38,13 @@ return static function (Router $router): void {
             $r->post('/zaehler/{id:\d+}/readings', [MetersController::class, 'addMeterReading']);
             $r->get('/rechnungen', [InvoiceController::class, 'getInvoices']);
             $r->get('/rechnungen/{id:\d+}', [InvoiceController::class, 'getInvoice']);
-            $r->get('/rechnungen/{id:\d+}/pdf', [InvoiceController::class, 'getInvoicePdf']);
-            $r->get('/benachrichtigungen', [NotificationController::class, 'getNotifications']);
-            $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
-            $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
+        });
+
+        // Benachrichtigungen sehen alle angemeldeten Rollen, auch Bewerber (z. B. Parzellenangebot)
+        $r->group('/mein-garten/benachrichtigungen', [AuthMiddleware::class], function (Router $r): void {
+            $r->get('', [NotificationController::class, 'getNotifications']);
+            $r->put('/{id:\d+}/read', [NotificationController::class, 'readNotification']);
+            $r->put('/read', [NotificationController::class, 'readAllNotifications']);
         });
 
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft

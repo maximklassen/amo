@@ -3,6 +3,8 @@ import { useModal } from "@/context/ModalContext.jsx";
 import Modal from "@/components/ui/Modal.jsx";
 import RegisterForm from "@/pages/auth/RegisterForm.jsx";
 import ProtectedRoute from "@/components/shared/ProtectedRoute.jsx";
+import HomeRedirect from "@/components/shared/HomeRedirect.jsx";
+import { MEMBER_ROLES } from "@/utils/roles.js";
 
 import Header from "@/components/layout/Header/Header.jsx";
 import Footer from "@/components/layout/Footer/Footer.jsx";
@@ -40,48 +42,34 @@ export default function App() {
                     <Route path="/kontakt" element={<KontaktPage />} />
                     <Route path="/login" element={<LoginPage />} />
 
+                    {/* Alle angemeldeten Rollen (auch Bewerber) */}
                     <Route element={<ProtectedRoute />}>
+                        <Route path="/dashboard" element={<HomeRedirect />} />
+                        <Route path="/warteliste" element={<WartelistePage />} />
+                        <Route path="/profil" element={<ProfilPage />} />
+                        <Route path="/einstellungen" element={<EinstellungenPage />} />
                         <Route
-                            path="/mein-garten"
-                            element={<DashboardLayout />}
-                        >
+                            path="/benachrichtigungen"
+                            element={
+                                <div className="container">
+                                    <BenachrichtigungenPage />
+                                </div>
+                            }
+                        />
+                    </Route>
+
+                    {/* Pächter und Vorstand: Bewerber werden zur Warteliste umgeleitet */}
+                    <Route element={<ProtectedRoute roles={MEMBER_ROLES} />}>
+                        <Route path="/mein-garten" element={<DashboardLayout />}>
                             <Route index element={<DashboardPage />} />
                             <Route path="zaehler" element={<ZaehlerPage />} />
-                            <Route
-                                path="rechnungen"
-                                element={<RechnungenPage />}
-                            />
-                            <Route
-                                path="benachrichtigungen"
-                                element={<BenachrichtigungenPage />}
-                            />
+                            <Route path="rechnungen" element={<RechnungenPage />} />
+                            <Route path="benachrichtigungen" element={<BenachrichtigungenPage />} />
                         </Route>
-                        <Route
-                            path="/dashboard"
-                            element={<Navigate to="/mein-garten" replace />}
-                        />
                         <Route path="/parzellen" element={<ParzellenPage />} />
-                        <Route
-                            path="/parzellen/:id"
-                            element={<ParzellenDetailPage />}
-                        />
-                        <Route
-                            path="/warteliste"
-                            element={<WartelistePage />}
-                        />
-                        <Route
-                            path="/gemeinschaft"
-                            element={<GemeinschaftPage />}
-                        />
-                        <Route
-                            path="/schwarzes-brett"
-                            element={<SchwarztesBrettPage />}
-                        />
-                        <Route path="/profil" element={<ProfilPage />} />
-                        <Route
-                            path="/einstellungen"
-                            element={<EinstellungenPage />}
-                        />
+                        <Route path="/parzellen/:id" element={<ParzellenDetailPage />} />
+                        <Route path="/gemeinschaft" element={<GemeinschaftPage />} />
+                        <Route path="/schwarzes-brett" element={<SchwarztesBrettPage />} />
                     </Route>
 
                     {/* Nur Vorstand: Pächter und Bewerber werden zum Dashboard umgeleitet, Gäste zum Login */}
