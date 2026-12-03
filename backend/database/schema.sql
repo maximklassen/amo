@@ -26,6 +26,8 @@ DROP TABLE IF EXISTS work_signups;
 
 DROP TABLE IF EXISTS work_tasks;
 
+DROP TABLE IF EXISTS work_hours;
+
 DROP TABLE IF EXISTS waitlist;
 
 DROP TABLE IF EXISTS leases;
@@ -260,6 +262,21 @@ CREATE TABLE
     -- Eine Person kann sich pro Aufgabe nur einmal anmelden
     CONSTRAINT uq_work_signups_task_user UNIQUE (task_id, user_id),
     INDEX idx_work_signups_user (user_id)
+  ) ENGINE = InnoDB;
+
+-- ------------------------------------------------------------
+-- Geleistete Pflichtstunden je Person und Jahr, trägt der Vorstand ein.
+-- Das Soll steht in settings (arbeit.pflichtstunden).
+-- ------------------------------------------------------------
+CREATE TABLE
+  work_hours (
+    user_id INT UNSIGNED NOT NULL,
+    year SMALLINT UNSIGNED NOT NULL,
+    hours DECIMAL(5, 2) NOT NULL DEFAULT 0,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, year),
+    CONSTRAINT fk_work_hours_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT chk_work_hours_hours CHECK (hours >= 0)
   ) ENGINE = InnoDB;
 
 -- ------------------------------------------------------------

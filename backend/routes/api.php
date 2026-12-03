@@ -10,6 +10,7 @@ use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
 use App\Controllers\NotificationController;
 use App\Controllers\WaitlistController;
+use App\Controllers\WorkHoursController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
 use App\Http\Middleware\PaechterMiddleware;
@@ -42,6 +43,7 @@ return static function (Router $router): void {
             $r->get('/benachrichtigungen', [NotificationController::class, 'getNotifications']);
             $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
             $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
+            $r->get('/arbeitsstunden', [WorkHoursController::class, 'mine']);
         });
 
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
@@ -50,6 +52,9 @@ return static function (Router $router): void {
         $r->put('/parcels/{id:\d+}', [ParcelController::class, 'update'], [AuthMiddleware::class, VorstandMiddleware::class]);
         // Hinweis des Vorstands an den Pächter einer Parzelle (Eintrag in notifications)
         $r->post('/parcels/{id:\d+}/notifications', [NotificationController::class, 'createForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
+        // Pflichtstunden des Pächters im laufenden Jahr
+        $r->get('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'forParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
+        $r->put('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'setForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
 
         // Warteliste und Parzellenangebote: Vorstand bietet an, der Bewerber nimmt an oder lehnt ab
         $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {
