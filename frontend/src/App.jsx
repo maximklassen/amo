@@ -19,7 +19,7 @@ import BenachrichtigungenPage from "@/pages/dashboard/BenachrichtigungenPage.jsx
 import ParzellenPage from "@/pages/parzellen/ParzellenPage.jsx";
 import ParzellenDetailPage from "@/pages/parzellen/ParzellenDetailPage.jsx";
 import WartelistePage from "@/pages/warteliste/WartelistePage.jsx";
-import GemeinschaftPage from "@/pages/gemeinschaft/GemeinschaftPage.jsx";
+import GeraetePage from "@/pages/geraete/GeraetePage.jsx";
 import SchwarztesBrettPage from "@/pages/schwarzesbrett/SchwarztesBrettPage.jsx";
 import ProfilPage from "@/pages/profil/ProfilPage.jsx";
 import EinstellungenPage from "@/pages/einstellungen/EinstellungenPage.jsx";
@@ -69,9 +69,10 @@ export default function App() {
                             path="/warteliste"
                             element={<WartelistePage />}
                         />
+                        {/* Alte Links (Erinnerungen, Benachrichtigungen) führen zum Geräteverleih */}
                         <Route
                             path="/gemeinschaft"
-                            element={<GemeinschaftPage />}
+                            element={<Navigate to="/geraete" replace />}
                         />
                         <Route
                             path="/schwarzes-brett"
@@ -85,6 +86,10 @@ export default function App() {
                     </Route>
 
                     {/* Nur Vorstand: Pächter und Bewerber werden zum Dashboard umgeleitet, Gäste zum Login */}
+                    <Route element={<ProtectedRoute roles={["paechter", "vorstand"]} />}>
+                        <Route path="/geraete" element={<GeraetePage />} />
+                    </Route>
+
                     <Route element={<ProtectedRoute roles={["vorstand"]} />}>
                         <Route path="/admin" element={<AdminPage />} />
                     </Route>

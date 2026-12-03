@@ -153,6 +153,14 @@ export const readNotification = (id) => put(`mein-garten/benachrichtigungen/${id
 export const readAllNotifications = () => put('mein-garten/benachrichtigungen/read');
 
 
+// Geräteverleih: jede Änderung liefert die aktuelle Geräteliste zurück
+export const getEquipment = () => get('geraete');
+export const bookEquipment = (id, startsOn, endsOn) =>
+    post(`geraete/${id}/buchungen`, { starts_on: startsOn, ends_on: endsOn });
+export const cancelBooking = (bookingId) => del(`geraete/buchungen/${bookingId}`);
+export const createEquipment = (name, description) => post('geraete', { name, description });
+export const removeEquipment = (id) => del(`geraete/${id}`);
+
 // Schwarzes Brett (Pinnwand)
 export const getPosts = (params) => get('posts' + query(params));
 export const getPost = (id) => get(`posts/${id}`);

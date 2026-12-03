@@ -1,0 +1,188 @@
+/* Abstände und Karten wie auf der Parzellen-Seite und im Dashboard */
+.page {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 40px 24px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.pageHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+}
+
+.table th,
+.table td {
+    padding: 8px 8px 8px 0;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.table th {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+.table td:last-child {
+    padding-right: 0;
+    text-align: right;
+}
+
+.title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px;
+    background: var(--color-bg-card);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+
+.cardHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.status {
+    padding: 4px 12px;
+    border-radius: var(--radius-full);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.free {
+    background: var(--color-accent-light);
+    color: var(--color-primary-dark);
+}
+
+.busy {
+    background: #fef3c7;
+    color: var(--color-warning);
+}
+
+.bookings {
+    display: grid;
+    gap: 4px;
+    font-size: 0.9375rem;
+    color: var(--color-text-muted);
+}
+
+.bookings li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mine {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.form {
+    display: grid;
+    gap: 12px;
+}
+
+/* Unten in der Karte, auch wenn die Karten im Raster unterschiedlich hoch sind */
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.row label {
+    display: grid;
+    gap: 2px;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+}
+
+.input {
+    min-width: 0;
+    padding: 6px 10px;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.input:focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+}
+
+.wide {
+    flex: 1;
+    min-width: 200px;
+}
+
+.link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--color-primary);
+    cursor: pointer;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+.remove {
+    margin-right: auto;
+    color: #dc2626;
+}
+
+.error {
+    font-size: 0.875rem;
+    color: #dc2626;
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 24px 16px 56px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+}
