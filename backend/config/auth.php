@@ -16,6 +16,8 @@ return [
     'max_failed_per_email' => 5,
     'max_failed_per_ip'    => 20,
     'lockout_minutes'      => 15,
+    // Passwortwechsel: so viele falsche "alte Passwörter" pro Benutzer innerhalb von lockout_minutes (danach 429)
+    'max_failed_password_changes' => 5,
 
     'session' => [
         'name'         => Env::string('SESSION_NAME', 'PARZELLEN_SID'),

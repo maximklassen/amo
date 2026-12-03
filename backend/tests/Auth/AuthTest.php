@@ -204,6 +204,78 @@ final class AuthTest extends AuthTestCase
         self::assertTrue(str_starts_with($new, '$2y$05$'));
     }
 
+    // ---------- Passwortwechsel: Sperre ----------
+
+    public function testPasswordChangeIsLockedAfterFiveWrongOldPasswords(): void
+    {
+        $id = $this->insertUser('paul@example.de', 'passwort1', 'paechter');
+
+        for ($i = 0; $i < 5; $i++) {
+            self::assertSame(400, $this->catchHttp(fn () => $this->auth->changePassword($id, 'falsch', 'NeuesPasswort1!'))->getStatus());
+        }
+
+        // Jetzt auch mit richtigem Passwort gesperrt
+        $e = $this->catchHttp(fn () => $this->auth->changePassword($id, 'passwort1', 'NeuesPasswort1!'));
+        self::assertSame(429, $e->getStatus());
+        self::assertArrayHasKey('Retry-After', $e->getHeaders());
+        self::assertTrue(password_verify('passwort1', (string) $this->db->scalar('SELECT password_hash FROM users WHERE id = :id', ['id' => $id])));
+    }
+
+    public function testPasswordChangeLockIsPerUserAndDoesNotAffectLogin(): void
+    {
+        $paul = $this->insertUser('paul@example.de', 'passwort1', 'paechter');
+        $anna = $this->insertUser('anna@example.de', 'passwort1', 'paechter');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->catchHttp(fn () => $this->auth->changePassword($paul, 'falsch', 'NeuesPasswort1!'));
+        }
+
+        // Anna kann ihr Passwort ändern, Paul kann sich weiterhin anmelden (Sperre nur für den Passwortwechsel)
+        $this->auth->changePassword($anna, 'passwort1', 'NeuesPasswort1!');
+        self::assertSame($paul, $this->makeAuth()->login('paul@example.de', 'passwort1', '10.0.0.1')['id']);
+    }
+
+    public function testFailedPasswordChangesDoNotCountForLoginLimits(): void
+    {
+        $id = $this->insertUser('paul@example.de', 'passwort1', 'paechter');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->catchHttp(fn () => $this->auth->changePassword($id, 'falsch', 'NeuesPasswort1!'));
+        }
+
+        $attempts = new \App\Repositories\LoginAttemptRepository($this->db);
+        self::assertSame(0, $attempts->countByEmail('paul@example.de', '2000-01-01 00:00:00'));
+        self::assertSame(0, $attempts->countByIp('10.0.0.1', '2000-01-01 00:00:00'));
+    }
+
+    public function testSuccessfulPasswordChangeResetsTheCounter(): void
+    {
+        $id = $this->insertUser('paul@example.de', 'passwort1', 'paechter');
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->catchHttp(fn () => $this->auth->changePassword($id, 'falsch', 'NeuesPasswort1!'));
+        }
+
+        $this->auth->changePassword($id, 'passwort1', 'NeuesPasswort1!');
+
+        for ($i = 0; $i < 4; $i++) { // wieder vier Versuche frei
+            self::assertSame(400, $this->catchHttp(fn () => $this->auth->changePassword($id, 'falsch', 'Anderes1234!'))->getStatus());
+        }
+    }
+
+    public function testPasswordChangeLockExpiresAfterWindow(): void
+    {
+        $id = $this->insertUser('paul@example.de', 'passwort1', 'paechter');
+        $old = date('Y-m-d H:i:s', time() - 16 * 60);
+
+        for ($i = 0; $i < 5; $i++) {
+            (new \App\Repositories\LoginAttemptRepository($this->db))->record('pw-change:' . $id, 'pw-change', $old);
+        }
+
+        $this->auth->changePassword($id, 'passwort1', 'NeuesPasswort1!'); // kein Fehler: Versuche sind älter als 15 Minuten
+        self::assertTrue(password_verify('NeuesPasswort1!', (string) $this->db->scalar('SELECT password_hash FROM users WHERE id = :id', ['id' => $id])));
+    }
+
     // ---------- Logout ----------
 
     public function testLogoutEndsSessionAndRotatesCsrfToken(): void

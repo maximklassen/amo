@@ -30,6 +30,10 @@ final class Auth
      * bcrypt-Hash eines zufälligen Textes. Wird bei unbekannter E-Mail geprüft, damit die Antwortzeit
      * nicht verrät, ob es das Konto gibt.
      */
+    /** Schlüssel in login_attempts für Fehlversuche beim Passwortwechsel */
+    private const PASSWORD_CHANGE_KEY = 'pw-change:';
+    private const PASSWORD_CHANGE_SCOPE = 'pw-change';
+
     private const DUMMY_HASH = '$2y$12$3HK752Q4t6AVWGy.AXZd1.JVPFw1ewskZifOn2yvOKoUx84kTDwJS';
 
     /** @var array<string, mixed>|null */
@@ -142,12 +146,29 @@ final class Auth
      */
     public function changePassword(int $userId, string $oldPassword, string $newPassword): void
     {
+        // Das "alte Passwort" ist auch ein Ratefenster (z. B. bei gestohlener Sitzung): eigene Sperre je Benutzer.
+        // Gezählt wird in login_attempts mit eigenem Schlüssel; so vermischt es sich weder mit den Login-Zählern
+        // (E-Mail / IP) noch wird es durch einen erfolgreichen Login zurückgesetzt.
+        $key = self::PASSWORD_CHANGE_KEY . $userId;
+        $window = (int) $this->config->get('auth.lockout_minutes', 15) * 60;
+
+        $failures = $this->attempts->countByEmail($key, date('Y-m-d H:i:s', time() - $window));
+
+        if ($failures >= (int) $this->config->get('auth.max_failed_password_changes', 5)) {
+            throw HttpException::tooManyRequests($window);
+        }
+
         $hash = $this->users->findPasswordHash($userId);
 
         if ($hash === null || !password_verify($oldPassword, $hash)) {
+            $now = time();
+            $this->attempts->record($key, self::PASSWORD_CHANGE_SCOPE, date('Y-m-d H:i:s', $now));
+            $this->attempts->deleteOlderThan(date('Y-m-d H:i:s', $now - 86400));
+
             throw new HttpException(400, 'invalid_old_password', 'Das alte Passwort ist falsch');
         }
 
+        $this->attempts->clearForEmail($key);
         $this->users->updatePasswordHash($userId, $this->hashPassword($newPassword));
         $this->session->regenerate();
     }
