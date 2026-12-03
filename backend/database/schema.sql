@@ -20,11 +20,17 @@ DROP TABLE IF EXISTS meter_readings;
 
 DROP TABLE IF EXISTS meters;
 
+DROP TABLE IF EXISTS equipment_bookings;
+
+DROP TABLE IF EXISTS equipment;
+
 DROP TABLE IF EXISTS posts;
 
 DROP TABLE IF EXISTS work_signups;
 
 DROP TABLE IF EXISTS work_tasks;
+
+DROP TABLE IF EXISTS work_hours;
 
 DROP TABLE IF EXISTS waitlist;
 
@@ -263,6 +269,21 @@ CREATE TABLE
   ) ENGINE = InnoDB;
 
 -- ------------------------------------------------------------
+-- Geleistete Pflichtstunden je Person und Jahr, trägt der Vorstand ein.
+-- Das Soll steht in settings (arbeit.pflichtstunden).
+-- ------------------------------------------------------------
+CREATE TABLE
+  work_hours (
+    user_id INT UNSIGNED NOT NULL,
+    year SMALLINT UNSIGNED NOT NULL,
+    hours DECIMAL(5, 2) NOT NULL DEFAULT 0,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, year),
+    CONSTRAINT fk_work_hours_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT chk_work_hours_hours CHECK (hours >= 0)
+  ) ENGINE = InnoDB;
+
+-- ------------------------------------------------------------
 -- Pinnwand (Tausch, Verschenken, Gesuche)
 -- is_visible = 0: vom Vorstand ausgeblendet (Moderation)
 -- ------------------------------------------------------------
@@ -278,6 +299,36 @@ CREATE TABLE
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_posts_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
     INDEX idx_posts_category (category, created_at)
+  ) ENGINE = InnoDB;
+
+-- ------------------------------------------------------------
+-- Geräteverleih: Geräte des Vereins. removed_at statt Löschen, damit alte Buchungen erhalten bleiben.
+-- ------------------------------------------------------------
+CREATE TABLE
+  equipment (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT NULL,
+    removed_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE = InnoDB;
+
+-- ------------------------------------------------------------
+-- Buchungen: ganze Tage, ends_on einschließlich. Überschneidungen prüft die API.
+-- ------------------------------------------------------------
+CREATE TABLE
+  equipment_bookings (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    equipment_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    starts_on DATE NOT NULL,
+    ends_on DATE NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_equipment_bookings_equipment FOREIGN KEY (equipment_id) REFERENCES equipment (id) ON DELETE CASCADE,
+    CONSTRAINT fk_equipment_bookings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT chk_equipment_bookings_dates CHECK (ends_on >= starts_on),
+    INDEX idx_equipment_bookings_dates (equipment_id, starts_on, ends_on),
+    INDEX idx_equipment_bookings_user (user_id, ends_on)
   ) ENGINE = InnoDB;
 
 -- ------------------------------------------------------------

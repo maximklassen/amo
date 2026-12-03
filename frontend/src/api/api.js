@@ -101,6 +101,9 @@ export const updateParcel = (id, parcelData) => put(`parcels/${id}`, parcelData)
 export const deleteParcel = (id) => del(`parcels/${id}`);
 // Vorstand: Benachrichtigung an den Pächter der Parzelle. data: { type, title, body? }
 export const sendParcelNotification = (parcelId, data) => post(`parcels/${parcelId}/notifications`, data);
+// Pflichtstunden des Pächters im laufenden Jahr: { year, hours, required }
+export const getParcelWorkHours = (parcelId) => get(`parcels/${parcelId}/arbeitsstunden`);
+export const setParcelWorkHours = (parcelId, hours) => put(`parcels/${parcelId}/arbeitsstunden`, { hours });
 export const releaseParcel = (id) => post(`parcels/${id}/release`);
 
 //Warteliste
@@ -143,10 +146,20 @@ export const getInvoices = () => get('mein-garten/rechnungen');
 export const invoicePdfUrl = (invoiceId, params) =>
     `${BASE_URL}mein-garten/rechnungen/${invoiceId}/pdf` + query(params);
 
+export const getMyWorkHours = () => get('mein-garten/arbeitsstunden');
+
 export const getNotifications = () => get('mein-garten/benachrichtigungen');
 export const readNotification = (id) => put(`mein-garten/benachrichtigungen/${id}/read`);
 export const readAllNotifications = () => put('mein-garten/benachrichtigungen/read');
 
+
+// Geräteverleih: jede Änderung liefert die aktuelle Geräteliste zurück
+export const getEquipment = () => get('geraete');
+export const bookEquipment = (id, startsOn, endsOn) =>
+    post(`geraete/${id}/buchungen`, { starts_on: startsOn, ends_on: endsOn });
+export const cancelBooking = (bookingId) => del(`geraete/buchungen/${bookingId}`);
+export const createEquipment = (name, description) => post('geraete', { name, description });
+export const removeEquipment = (id) => del(`geraete/${id}`);
 
 // Schwarzes Brett (Pinnwand)
 export const getPosts = (params) => get('posts' + query(params));

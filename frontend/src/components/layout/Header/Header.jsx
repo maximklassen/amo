@@ -92,12 +92,12 @@ export default function Header () {
                 Parzellen
               </NavLink>
               <NavLink
-                to="/gemeinschaft"
+                to="/geraete"
                 className={({ isActive }) =>
                   `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                 }
               >
-                Gemeinschaft
+                Geräteverleih
               </NavLink>
               <NavLink
                 to="/schwarzes-brett"
@@ -206,6 +206,9 @@ export default function Header () {
               <NavLink to="/dashboard" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Dashboard</NavLink>
               <NavLink to="/parzellen" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Parzellen</NavLink>
               <NavLink to="/gemeinschaft" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Gemeinschaft</NavLink>
+              <NavLink to="/dashboard"      onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Dashboard</NavLink>
+              <NavLink to="/parzellen"      onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Parzellen</NavLink>
+              <NavLink to="/geraete"        onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Geräteverleih</NavLink>
               <NavLink to="/schwarzes-brett" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Schwarzes Brett</NavLink>
                 </>
               ) : (

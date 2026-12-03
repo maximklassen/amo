@@ -202,6 +202,27 @@
     font-size: 0.9375rem;
 }
 
+/* Pflichtstunden */
+
+.progress {
+    height: 12px;
+    margin: 4px 0 8px;
+    background: var(--color-border);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.progress__bar {
+    height: 100%;
+    background: var(--color-warning);
+    border-radius: inherit;
+    transition: width var(--transition-normal);
+}
+
+.progress__bar--done {
+    background: var(--color-success);
+}
+
 /* Rechnungen */
 
 .invoices {

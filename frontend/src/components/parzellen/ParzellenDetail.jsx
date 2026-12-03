@@ -3,6 +3,7 @@ import { Droplets, Zap, Home, Check, X, MousePointerClick, User, Save } from 'lu
 import Notice from '@/components/shared/Notice/Notice.jsx';
 import { STATUS_ORDER, statusKey, statusLabel } from './status.js';
 import ParzellenNachricht from './ParzellenNachricht.jsx';
+import ParzellenArbeitsstunden from './ParzellenArbeitsstunden.jsx';
 import styles from './ParzellenDetail.module.css';
 
 function Feature({ icon: Icon, label, available }) {
@@ -187,6 +188,8 @@ export default function ParzellenDetail({ parcel, showTenant = false, onSave = n
                     <span>Pächter: <strong>{parcel.tenant ? parcel.tenant.name : 'keiner'}</strong></span>
                 </div>
             )}
+
+            {showTenant && parcel.tenant && <ParzellenArbeitsstunden key={`stunden-${parcel.id}`} parcel={parcel} />}
 
             {showTenant && <ParzellenNachricht key={`nachricht-${parcel.id}`} parcel={parcel} />}
         </aside>

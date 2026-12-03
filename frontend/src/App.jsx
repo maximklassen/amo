@@ -21,7 +21,7 @@ import BenachrichtigungenPage from "@/pages/dashboard/BenachrichtigungenPage.jsx
 import ParzellenPage from "@/pages/parzellen/ParzellenPage.jsx";
 import ParzellenDetailPage from "@/pages/parzellen/ParzellenDetailPage.jsx";
 import WartelistePage from "@/pages/warteliste/WartelistePage.jsx";
-import GemeinschaftPage from "@/pages/gemeinschaft/GemeinschaftPage.jsx";
+import GeraetePage from "@/pages/geraete/GeraetePage.jsx";
 import SchwarztesBrettPage from "@/pages/schwarzesbrett/SchwarztesBrettPage.jsx";
 import ProfilPage from "@/pages/profil/ProfilPage.jsx";
 import EinstellungenPage from "@/pages/einstellungen/EinstellungenPage.jsx";
@@ -67,12 +67,35 @@ export default function App() {
                             <Route path="benachrichtigungen" element={<BenachrichtigungenPage />} />
                         </Route>
                         <Route path="/parzellen" element={<ParzellenPage />} />
-                        <Route path="/parzellen/:id" element={<ParzellenDetailPage />} />
-                        <Route path="/gemeinschaft" element={<GemeinschaftPage />} />
-                        <Route path="/schwarzes-brett" element={<SchwarztesBrettPage />} />
+                        <Route
+                            path="/parzellen/:id"
+                            element={<ParzellenDetailPage />}
+                        />
+                        <Route
+                            path="/warteliste"
+                            element={<WartelistePage />}
+                        />
+                        {/* Alte Links (Erinnerungen, Benachrichtigungen) führen zum Geräteverleih */}
+                        <Route
+                            path="/gemeinschaft"
+                            element={<Navigate to="/geraete" replace />}
+                        />
+                        <Route
+                            path="/schwarzes-brett"
+                            element={<SchwarztesBrettPage />}
+                        />
+                        <Route path="/profil" element={<ProfilPage />} />
+                        <Route
+                            path="/einstellungen"
+                            element={<EinstellungenPage />}
+                        />
                     </Route>
 
                     {/* Nur Vorstand: Pächter und Bewerber werden zum Dashboard umgeleitet, Gäste zum Login */}
+                    <Route element={<ProtectedRoute roles={["paechter", "vorstand"]} />}>
+                        <Route path="/geraete" element={<GeraetePage />} />
+                    </Route>
+
                     <Route element={<ProtectedRoute roles={["vorstand"]} />}>
                         <Route path="/admin" element={<AdminPage />} />
                     </Route>
