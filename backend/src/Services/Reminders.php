@@ -25,7 +25,32 @@ final class Reminders
         return [
             ...$this->invoices($userId),
             ...$this->tasks($userId),
+            ...$this->equipmentReturns($userId),
         ];
+    }
+
+    /** Geräte, die heute oder morgen zurückgegeben werden müssen */
+    private function equipmentReturns(int $userId): array
+    {
+        $today = date('Y-m-d');
+        $rows = $this->db->select(
+            'SELECT e.`name`, b.`ends_on` FROM equipment_bookings b
+             JOIN equipment e ON e.`id` = b.`equipment_id`
+             WHERE b.`user_id` = :uid AND e.`removed_at` IS NULL AND b.`ends_on` BETWEEN :today AND :tomorrow
+             ORDER BY b.`ends_on`',
+            ['uid' => $userId, 'today' => $today, 'tomorrow' => date('Y-m-d', strtotime('+1 day'))],
+        );
+
+        return array_map(function (array $booking) use ($today): array {
+            $isToday = $booking['ends_on'] === $today;
+
+            return [
+                'title'  => "{$booking['name']} " . ($isToday ? 'heute' : 'bis morgen') . ' zurückgeben',
+                'body'   => 'Ausgeliehen bis ' . date('d.m.Y', strtotime($booking['ends_on'])),
+                'link'   => '/geraete',
+                'urgent' => $isToday,
+            ];
+        }, $rows);
     }
 
     private function invoices(int $userId): array
