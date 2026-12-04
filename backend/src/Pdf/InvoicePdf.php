@@ -37,7 +37,7 @@ final class InvoicePdf
         private readonly string $basePath = '',
         private readonly ?string $templateFile = null,
     ) {
-        $this->club = array_map(static fn (mixed $value): string => trim((string) $value), $club);
+        $this->club = array_map(static fn(mixed $value): string => trim((string) $value), $club);
     }
 
     /** @return string PDF-Datei als Bytes */
@@ -166,8 +166,23 @@ final class InvoicePdf
             }
         }
 
-        $leaf = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#1b7a3a" d="M50 6C24 22 14 46 20 70c4 12 14 20 26 22V58c-7-8-9-18-6-28 4 6 8 10 10 16V6z"/>'
-            . '<path fill="#52b788" d="M50 6c26 16 36 40 30 64-4 12-14 20-26 22V58c7-8 9-18 6-28-4 6-8 10-10 16V6z"/></svg>';
+        $leaf = '<svg width="22"
+     height="22"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="2"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     class="lucide lucide-leaf"
+     aria-hidden="true"
+     version="1.1"
+     id="svg6"
+     xmlns="http://www.w3.org/2000/svg">
+    <path id="rect899" style="fill:#52b788;stroke:none;stroke-width:1.23709;stroke-linecap:square;paint-order:fill markers stroke" d="M 6.6120749,0 H 17.387925 C 21.051015,0 24,2.9489854 24,6.6120749 V 17.387925 C 24,21.051015 21.051015,24 17.387925,24 H 6.6120749 C 2.9489854,24 0,21.051015 0,17.387925 V 6.6120749 C 0,2.9489854 2.9489854,0 6.6120749,0 Z" />
+    <path d="M 11.159049,17.30222 A 6.8190321,6.8190321 0 0 0 17.978081,10.483188 17.661293,17.661293 0 0 0 17.268902,5.5182506 0.68190321,0.68190321 0 0 0 16.072162,5.296632 c -1.617475,2.1179914 -3.549307,2.1179914 -5.731397,2.5271333 a 4.7733224,4.7733224 0 0 0 0.818284,9.4784547" id="path2" style="stroke-width:1.36381;stroke:#ffffff;stroke-opacity:1" />
+    <path d="m 5.0219202,17.984123 a 3.409516,3.409516 0 0 1 1.9850203,-3.098568 c 1.8425024,-0.848288 2.345747,-0.829194 4.1521085,-2.356658" id="path4" style="stroke-width:1.36381;stroke:#ffffff;stroke-opacity:1" />
+</svg>';
 
         return 'data:image/svg+xml;base64,' . base64_encode($leaf);
     }

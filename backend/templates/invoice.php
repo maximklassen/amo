@@ -30,9 +30,9 @@ $vatLabel = rtrim(rtrim(number_format($invoice->vatRate, 2, ',', ''), '0'), ',')
     body { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #111; line-height: 1.35; }
     table { border-collapse: collapse; }
     td, th { vertical-align: top; }
-    .green { color: #1b7a3a; }
+    .green { color: #2d6a4f; }
 
-    .title { font-size: <?= $titleSize ?>pt; line-height: 1.1; color: #1b7a3a; border-bottom: 2.5pt solid #1b7a3a; padding-bottom: 3pt; display: inline-block; }
+    .title { font-size: <?= $titleSize ?>pt; line-height: 1.1; color: #2d6a4f; border-bottom: 2.5pt solid #2d6a4f; padding-bottom: 3pt; display: inline-block; }
     .logo { width: 78pt; height: 78pt; }
 
     .sender-line { font-size: 6.5pt; color: #555; border-bottom: 0.5pt solid #777; padding-bottom: 1pt; margin-bottom: 4pt; }
@@ -61,7 +61,7 @@ $vatLabel = rtrim(rtrim(number_format($invoice->vatRate, 2, ',', ''), '0'), ',')
 
     .payment { margin-top: 14pt; }
 
-    #footer { position: fixed; left: 0; right: 0; bottom: -92pt; height: 80pt; border-top: 5pt solid #1b7a3a; padding-top: 6pt; font-size: 6.8pt; color: #555; line-height: 1.5; }
+    #footer { position: fixed; left: 0; right: 0; bottom: -92pt; height: 80pt; border-top: 5pt solid #2d6a4f; padding-top: 6pt; font-size: 6.8pt; color: #555; line-height: 1.5; }
     #footer table { width: 100%; }
     #footer td { width: 25%; padding-right: 6pt; }
     #footer strong { color: #444; }
