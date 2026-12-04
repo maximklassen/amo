@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\BillingController;
 use App\Controllers\EquipmentController;
 use App\Controllers\HealthController;
 use App\Controllers\InvoiceAdminController;
@@ -75,6 +76,12 @@ return static function (Router $router): void {
             $r->get('', [InvoiceAdminController::class, 'index']);
             $r->put('/{id:\d+}/status', [InvoiceAdminController::class, 'updateStatus']);
             $r->get('/{id:\d+}/pdf', [InvoiceAdminController::class, 'pdf']);
+        });
+
+        // Abrechnung: Vorschau und Rechnungen erstellen (nur Vorstand)
+        $r->group('/admin/billing', [AuthMiddleware::class, VorstandMiddleware::class], function (Router $r): void {
+            $r->get('', [BillingController::class, 'preview']);
+            $r->post('', [BillingController::class, 'create']);
         });
 
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft

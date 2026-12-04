@@ -192,6 +192,7 @@ CREATE TABLE
     issued_at DATE NOT NULL,
     due_at DATE NOT NULL,
     status ENUM ('offen', 'bezahlt', 'storniert') NOT NULL DEFAULT 'offen',
+    paid_at DATE NULL DEFAULT NULL,
     CONSTRAINT fk_invoices_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
     CONSTRAINT fk_invoices_parcel FOREIGN KEY (parcel_id) REFERENCES parcels (id) ON DELETE RESTRICT,
     INDEX idx_invoices_user (user_id, year)

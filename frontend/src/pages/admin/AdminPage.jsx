@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import MitgliederTab from '@/components/admin/MitgliederTab.jsx';
 import RechnungenTab from '@/components/admin/RechnungenTab.jsx';
+import AbrechnungTab from '@/components/admin/AbrechnungTab.jsx';
 import styles from '@/components/admin/Admin.module.css';
 
 // Vorstandsbereich (Route nur für die Rolle "vorstand", siehe ProtectedRoute in App.jsx).
@@ -8,6 +9,7 @@ import styles from '@/components/admin/Admin.module.css';
 const TABS = [
     { key: 'mitglieder', label: 'Mitglieder', component: MitgliederTab },
     { key: 'rechnungen', label: 'Rechnungen', component: RechnungenTab },
+    { key: 'abrechnung', label: 'Abrechnung', component: AbrechnungTab },
 ];
 
 export default function AdminPage() {

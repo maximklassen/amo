@@ -159,6 +159,12 @@ export const setInvoiceStatus = (id, status, paidAt) => put(`admin/invoices/${id
 export const adminInvoicePdfUrl = (invoiceId, params) =>
     `${BASE_URL}admin/invoices/${invoiceId}/pdf` + query(params);
 
+// Vorstand: Abrechnung. params: { year: 2026, parcel_id: 3 (optional) }
+// → { year, issued_at, due_at, tariffs, parcels: [{ parcel_id, parcel_number, tenant_name, state, issues, invoice_number, items, total }], summary }
+export const getBillingPreview = (params) => get('admin/billing' + query(params));
+// Legt alle Rechnungen im Zustand "bereit" an (eine Transaktion). body: { year, parcel_id (optional) }
+export const createBilling = (body) => post('admin/billing', body);
+
 export const getMyWorkHours = () => get('mein-garten/arbeitsstunden');
 
 export const getNotifications = () => get('mein-garten/benachrichtigungen');

@@ -447,6 +447,59 @@ Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body. Eintrag → `abge
 
 ---
 
+## 7. Rechnungen
+
+Migration: `database/migrations/2026-12-03-invoices-paid-at.sql` (`invoices.paid_at`).
+
+### Pächter (eigene Rechnungen)
+- `GET /api/mein-garten/rechnungen` · `GET /api/mein-garten/rechnungen/{id}` (`404` auch für fremde Rechnungen)
+- `GET /api/mein-garten/rechnungen/{id}/pdf` → PDF; `?download=1` als Anhang
+
+### GET `/api/admin/invoices`
+Zugriff: `vorstand`. Optional `?status=offen|bezahlt|storniert|ueberfaellig`, `?year=2026`, `?search=` (Nummer, Name, E-Mail, Parzelle).
+→ `200` `{ "invoices": [ { id, number, year, parcel_number, issued_at, due_at, status, paid_at, total, items, tenant_name, tenant_email, overdue } ], "summary": { count, open_total, overdue_total, paid_total } }`
+`overdue` = offen und `due_at` vorbei. Fehler: `400` ungültiger Filter · `403`
+
+### PUT `/api/admin/invoices/{id}/status`
+Body `{ "status": "bezahlt" | "offen", "paid_at": "2026-12-03" }` (`paid_at` optional, Standard heute, nicht in der Zukunft).
+→ `200` Rechnung · Fehler: `400` · `403` · `404` · `409` `cancelled` (stornierte Rechnung)
+
+### GET `/api/admin/invoices/{id}/pdf`
+Zugriff: `vorstand`, beliebige Rechnung; `?download=1` als Anhang. · `403` · `404`
+
+---
+
+## 8. Abrechnung
+
+Zugriff: nur `vorstand`. Positionen je Parzelle mit laufendem Pachtvertrag:
+Pacht (Größe × `tarif.pacht_pro_m2`), Mitgliedsbeitrag, Wasser und Strom (Verbrauch × Tarif).
+Verbrauch im Jahr Y = letzter Zählerstand bis 31.12.Y minus letzter Stand bis 31.12.Y-1 (der neue Stand muss im Jahr Y liegen).
+Kein Verbrauch → keine Position. Keine Arbeitsstunden-Strafe. Tarife werden in die Positionen kopiert.
+Rechnungsnummer `JJJJ-NNN` (Jahr + dreistellige Parzellennummer, bei Kollision `-2`), Rechnungsdatum heute, fällig nach 30 Tagen.
+Pro Parzelle und Jahr höchstens eine nicht stornierte Rechnung (erneutes Abrechnen legt nichts doppelt an).
+
+### GET `/api/admin/billing?year=2026&parcel_id=3`
+`year` Standard: aktuelles Jahr (nicht in der Zukunft), `parcel_id` optional (nur diese Parzelle). Schreibt nichts.
+→ `200`
+```json
+{ "year": 2026, "issued_at": "2026-12-04", "due_at": "2027-01-03",
+  "tariffs": { "pacht_pro_m2": 0.3, "mitgliedsbeitrag": 30.0, "wasser_pro_m3": 2.5, "strom_pro_kwh": 0.35 },
+  "parcels": [ { "parcel_id": 3, "parcel_number": "3", "tenant_id": 3, "tenant_name": "Anna Schulz", "tenant_email": "…",
+                 "state": "bereit", "issues": [], "invoice_number": "2026-003", "total": 349.0,
+                 "items": [ { "description": "Pacht", "quantity": 250.0, "unit": "m²", "unit_price": 0.3, "amount": 75.0 } ] } ],
+  "summary": { "ready": 3, "billed": 0, "incomplete": 1, "total": 475.5 } }
+```
+`state`: `bereit` · `abgerechnet` (es gibt schon eine Rechnung) · `unvollstaendig` (`issues` nennt den Grund, z. B. fehlender Zählerstand).
+Fehler: `400` Jahr ungültig/Zukunft · `403` · `409` `tariff_missing`
+
+### POST `/api/admin/billing`
+Body `{ "year": 2026, "parcel_id": 3 }` (beides optional). Legt alle Rechnungen im Zustand `bereit` in **einer Transaktion** an
+(Fehler → nichts wird gespeichert) und benachrichtigt jeden Pächter (`notifications.type = 'zahlung'`).
+→ `201` `{ "year": 2026, "created": [ { parcel_number, tenant_name, number, total } ], "total": 475.5, "skipped": { "abgerechnet": 0, "unvollstaendig": 1 } }`
+Fehler: `400` · `403` · `409` `nothing_to_bill` (nichts bereit; bei `parcel_id` mit dem Grund) · `409` `tariff_missing`
+
+---
+
 ## Übersicht
 
 | Methode | URL | Zugriff |
@@ -475,6 +528,12 @@ Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body. Eintrag → `abge
 | POST | /api/waitlist/{id}/withdraw | eingeloggt (eigener Eintrag) |
 | POST | /api/waitlist/{id}/accept | eingeloggt (eigenes Angebot) |
 | POST | /api/waitlist/{id}/decline | eingeloggt (eigenes Angebot) |
+| GET | /api/mein-garten/rechnungen/{id}/pdf | pächter (eigene) |
+| GET | /api/admin/invoices | vorstand |
+| PUT | /api/admin/invoices/{id}/status | vorstand |
+| GET | /api/admin/invoices/{id}/pdf | vorstand |
+| GET | /api/admin/billing | vorstand |
+| POST | /api/admin/billing | vorstand |
 | GET | /api/admin/users | vorstand |
 | PUT | /api/admin/users/{id}/role | vorstand |
 | POST | /api/admin/users/{id}/block | vorstand |
