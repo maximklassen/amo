@@ -52,6 +52,7 @@ export default function Footer() {
       <div className={styles.bottom}>
         <p>© {new Date().getFullYear()} ParzellenPlaner. Alle Rechte vorbehalten.</p>
         <div className={styles.bottomLinks}>
+          <NavLink to="/regeln"      className={styles.bottomLink}>Gartenordnung</NavLink>
           <NavLink to="/datenschutz" className={styles.bottomLink}>Datenschutz</NavLink>
           <NavLink to="/impressum"   className={styles.bottomLink}>Impressum</NavLink>
         </div>

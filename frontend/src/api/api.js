@@ -82,6 +82,8 @@ export async function login(userData) {
     return data.user;
 }
 
+export const acceptRules = () => post('auth/regeln');
+
 export async function logout() {
     await post('auth/logout');
     sessionStorage.removeItem('csrf');
