@@ -26,3 +26,12 @@
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .danger { border-color: #b91c1c; color: #b91c1c; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.badgeOpen { background: #fef3c7; color: #92400e; }
+.badgeNeutral { background: #e5e7eb; color: #374151; }
+.year { width: 96px; }
+
+.summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; }
+.summary div { flex: 1 1 140px; padding: 12px 16px; background: var(--color-bg-card); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+.summary dt { font-size: 0.8125rem; color: rgba(15, 31, 23, 0.6); }
+.summary dd { margin: 2px 0 0; font-size: 1.25rem; font-weight: 700; }

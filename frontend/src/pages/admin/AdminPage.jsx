@@ -1,11 +1,13 @@
 import { useSearchParams } from 'react-router-dom';
 import MitgliederTab from '@/components/admin/MitgliederTab.jsx';
+import RechnungenTab from '@/components/admin/RechnungenTab.jsx';
 import styles from '@/components/admin/Admin.module.css';
 
 // Vorstandsbereich (Route nur für die Rolle "vorstand", siehe ProtectedRoute in App.jsx).
 // Jeder Bereich ist ein Tab; der aktive Tab steht in der URL (?tab=mitglieder), damit Neuladen und Links funktionieren.
 const TABS = [
     { key: 'mitglieder', label: 'Mitglieder', component: MitgliederTab },
+    { key: 'rechnungen', label: 'Rechnungen', component: RechnungenTab },
 ];
 
 export default function AdminPage() {

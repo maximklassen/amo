@@ -12,8 +12,10 @@ use App\Http\ArraySession;
 use App\Http\Csrf;
 use App\Http\Kernel;
 use App\Http\Request;
+use App\Http\Response;
 use App\Http\Router;
 use App\Http\Session;
+use App\Pdf\InvoicePdf;
 use App\Support\Logger;
 use Tests\Auth\AuthTestCase;
 
@@ -66,6 +68,14 @@ abstract class ApiTestCase extends AuthTestCase
      */
     protected function call(string $method, string $path, ?array $json = null, ?string $csrfToken = null): array
     {
+        $response = $this->callRaw($method, $path, $json, $csrfToken);
+
+        return [$response->status(), json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR)];
+    }
+
+    /** Wie call(), liefert aber die rohe Antwort (z. B. für PDF-Downloads). */
+    protected function callRaw(string $method, string $path, ?array $json = null, ?string $csrfToken = null): Response
+    {
         // "/api/parcels?status=frei" -> Pfad und Query-Parameter getrennt (wie bei einer echten Anfrage)
         $query = [];
         if (str_contains($path, '?')) {
@@ -98,14 +108,14 @@ abstract class ApiTestCase extends AuthTestCase
         $container->instance(Config::class, $config);
         $logger = new Logger($this->logFile);
         $container->instance(Logger::class, $logger);
+        $container->instance(InvoicePdf::class, new InvoicePdf(['name' => 'Testverein'], sys_get_temp_dir()));
         $container->share(Csrf::class, Auth::class);
 
         $router = new Router();
         (require dirname(__DIR__, 2) . '/routes/api.php')($router);
 
         $kernel = new Kernel($container, $router, $logger, $config);
-        $response = $kernel->handle(new Request($method, $path, query: $query, headers: $headers, rawBody: $raw, ip: '10.0.0.1'));
 
-        return [$response->status(), json_decode($response->body(), true, 512, JSON_THROW_ON_ERROR)];
+        return $kernel->handle(new Request($method, $path, query: $query, headers: $headers, rawBody: $raw, ip: '10.0.0.1'));
     }
 }

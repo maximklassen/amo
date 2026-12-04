@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AuthController;
 use App\Controllers\EquipmentController;
 use App\Controllers\HealthController;
+use App\Controllers\InvoiceAdminController;
 use App\Controllers\InvoiceController;
 use App\Controllers\MetersController;
 use App\Controllers\ParcelController;
@@ -41,6 +42,8 @@ return static function (Router $router): void {
             $r->post('/zaehler/{id:\d+}/readings', [MetersController::class, 'addMeterReading']);
             $r->get('/rechnungen', [InvoiceController::class, 'getInvoices']);
             $r->get('/rechnungen/{id:\d+}', [InvoiceController::class, 'getInvoice']);
+            $r->get('/rechnungen/{id:\d+}/pdf', [InvoiceController::class, 'getInvoicePdf']);
+            $r->get('/arbeitsstunden', [WorkHoursController::class, 'mine']);
         });
 
         // Benachrichtigungen sehen alle angemeldeten Rollen, auch Bewerber (z. B. Parzellenangebot)
@@ -48,11 +51,6 @@ return static function (Router $router): void {
             $r->get('', [NotificationController::class, 'getNotifications']);
             $r->put('/{id:\d+}/read', [NotificationController::class, 'readNotification']);
             $r->put('/read', [NotificationController::class, 'readAllNotifications']);
-            $r->get('/rechnungen/{id:\d+}/pdf', [InvoiceController::class, 'getInvoicePdf']);
-            $r->get('/benachrichtigungen', [NotificationController::class, 'getNotifications']);
-            $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
-            $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
-            $r->get('/arbeitsstunden', [WorkHoursController::class, 'mine']);
         });
 
         // Geräteverleih: buchen für Pächter und Vorstand, Geräte verwalten nur der Vorstand
@@ -72,6 +70,13 @@ return static function (Router $router): void {
             $r->post('/{id:\d+}/unblock', [UserAdminController::class, 'unblock']);
         });
 
+        // Rechnungsverwaltung (nur Vorstand)
+        $r->group('/admin/invoices', [AuthMiddleware::class, VorstandMiddleware::class], function (Router $r): void {
+            $r->get('', [InvoiceAdminController::class, 'index']);
+            $r->put('/{id:\d+}/status', [InvoiceAdminController::class, 'updateStatus']);
+            $r->get('/{id:\d+}/pdf', [InvoiceAdminController::class, 'pdf']);
+        });
+
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
         $r->get('/parcels', [ParcelController::class, 'index']);
         $r->get('/parcels/{id:\d+}', [ParcelController::class, 'show']);
@@ -81,7 +86,7 @@ return static function (Router $router): void {
         // Pflichtstunden des Pächters im laufenden Jahr
         $r->get('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'forParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
         $r->put('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'setForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
-        
+
         // Warteliste und Parzellenangebote: Vorstand bietet an, der Bewerber nimmt an oder lehnt ab
         $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {
             $r->get('', [WaitlistController::class, 'index'], [VorstandMiddleware::class]);

@@ -146,6 +146,15 @@ export const getInvoices = () => get('mein-garten/rechnungen');
 export const invoicePdfUrl = (invoiceId, params) =>
     `${BASE_URL}mein-garten/rechnungen/${invoiceId}/pdf` + query(params);
 
+// Vorstand: Rechnungsübersicht. params: { status: 'offen'|'bezahlt'|'storniert'|'ueberfaellig', year: 2026, search: 'schulz' }
+// → { invoices: [...], summary: { count, open_total, overdue_total, paid_total } }
+export const getAdminInvoices = (params) => get('admin/invoices' + query(params));
+// status: 'bezahlt' | 'offen'; paidAt (optional, JJJJ-MM-TT) nur bei 'bezahlt'
+export const setInvoiceStatus = (id, status, paidAt) => put(`admin/invoices/${id}/status`, { status, paid_at: paidAt });
+// PDF einer beliebigen Rechnung (nur Vorstand), als Link
+export const adminInvoicePdfUrl = (invoiceId, params) =>
+    `${BASE_URL}admin/invoices/${invoiceId}/pdf` + query(params);
+
 export const getMyWorkHours = () => get('mein-garten/arbeitsstunden');
 
 export const getNotifications = () => get('mein-garten/benachrichtigungen');

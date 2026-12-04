@@ -108,6 +108,7 @@ final class Validator
             'int'       => filter_var($text, FILTER_VALIDATE_INT) !== false ? null : 'Bitte eine ganze Zahl angeben',
             'zip'       => preg_match('/^\d{5}$/', $text) === 1 ? null : 'Bitte 5 Ziffern angeben',
             'phone'     => preg_match('/^[0-9+()\/ \-]{5,30}$/', $text) === 1 ? null : 'Ungültige Telefonnummer',
+            'date'      => $this->isDate($text) ? null : 'Bitte ein gültiges Datum angeben (JJJJ-MM-TT)',
             'strong_password' => $this->passwordStrength($text),
             'bool'      => is_bool($value) ? null : 'Bitte true oder false angeben',
             'min_value' => is_numeric($text) && (float) $text >= (float) $argument ? null : sprintf('Mindestens %s', $argument),
@@ -115,6 +116,13 @@ final class Validator
             'in'        => in_array($text, explode(',', (string) $argument), true) ? null : 'Ungültiger Wert',
             default     => null, // required, lowercase, no_trim werden an anderer Stelle behandelt
         };
+    }
+
+    private function isDate(string $text): bool
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $text);
+
+        return $date !== false && $date->format('Y-m-d') === $text;
     }
 
     /**
