@@ -1,4 +1,8 @@
-const BASE_URL = import.meta.env.VITE_API_URL ?? '';
+// Basisadresse der API. Ein relativer Wert wie "api/" würde vom aktuellen Pfad aus aufgelöst
+// (auf /mein-garten/rechnungen ergäbe das /mein-garten/api/...), daher immer absolut machen.
+const RAW_API_URL = import.meta.env.VITE_API_URL || '/api/';
+const BASE_URL = (/^(https?:)?\/\//.test(RAW_API_URL) || RAW_API_URL.startsWith('/') ? RAW_API_URL : '/' + RAW_API_URL)
+    .replace(/\/?$/, '/');
 
 export class ApiError extends Error{
     // errors: Fehlermeldungen je Eingabefeld bei Validierungsfehlern (400), z. B. { zip: 'Bitte 5 Ziffern angeben' }
