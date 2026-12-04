@@ -4,6 +4,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { LogIn, UserPlus, Menu, X, Leaf, Bell } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth.js';
 import { useNotifications } from '@/hooks/useNotifications.js';
+import { MEMBER_ROLES } from '@/utils/roles.js';
 import styles from './Header.module.css';
 
 export default function Header () {
@@ -13,9 +14,10 @@ export default function Header () {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const { openRegister } = useModal();
+  const isMember = MEMBER_ROLES.includes(user?.role);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
@@ -71,6 +73,8 @@ export default function Header () {
           ) : (
             /* Menu after logging in */
             <>
+              {isMember ? (
+                <>
               <NavLink
                 to="/dashboard"
                 className={({ isActive }) =>
@@ -88,12 +92,12 @@ export default function Header () {
                 Parzellen
               </NavLink>
               <NavLink
-                to="/gemeinschaft"
+                to="/geraete"
                 className={({ isActive }) =>
                   `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                 }
               >
-                Gemeinschaft
+                Geräteverleih
               </NavLink>
               <NavLink
                 to="/schwarzes-brett"
@@ -103,6 +107,37 @@ export default function Header () {
               >
                 Schwarzes Brett
               </NavLink>
+              {user.role === 'vorstand' && (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                  }
+                >
+                  Verwaltung
+                </NavLink>
+              )}
+                </>
+              ) : (
+                <>
+              <NavLink
+                to="/warteliste"
+                className={({ isActive }) =>
+                  `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                }
+              >
+                Warteliste
+              </NavLink>
+              <NavLink
+                to="/benachrichtigungen"
+                className={({ isActive }) =>
+                  `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+                }
+              >
+                Benachrichtigungen
+              </NavLink>
+                </>
+              )}
               <NavLink
                 to="/profil"
                 className={({ isActive }) =>
@@ -139,7 +174,7 @@ export default function Header () {
                 {count > 0 && <span className={styles.bellCount}>{count}</span>}
               </NavLink>
               <span className={styles.userName}>
-                {user.vorname}
+                {user.first_name}
               </span>
               <button
                 onClick={handleLogout}
@@ -176,10 +211,24 @@ export default function Header () {
             </>
           ) : (
             <>
+              {isMember ? (
+                <>
+              <NavLink to="/dashboard" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Dashboard</NavLink>
+              <NavLink to="/parzellen" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Parzellen</NavLink>
+              <NavLink to="/gemeinschaft" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Gemeinschaft</NavLink>
               <NavLink to="/dashboard"      onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Dashboard</NavLink>
               <NavLink to="/parzellen"      onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Parzellen</NavLink>
-              <NavLink to="/gemeinschaft"   onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Gemeinschaft</NavLink>
+              <NavLink to="/geraete"        onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Geräteverleih</NavLink>
               <NavLink to="/schwarzes-brett" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Schwarzes Brett</NavLink>
+              {user.role === 'vorstand' && <NavLink to="/admin" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Verwaltung</NavLink>}
+                </>
+              ) : (
+                <>
+              <NavLink to="/warteliste" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Warteliste</NavLink>
+              <NavLink to="/benachrichtigungen" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Benachrichtigungen</NavLink>
+                </>
+              )}
+              <NavLink to="/profil" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Profil</NavLink>
               <div className={styles.mobileDivider} />
               <button onClick={handleLogout} className={styles.mobileLink}>Abmelden</button>
             </>

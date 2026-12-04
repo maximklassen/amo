@@ -82,8 +82,8 @@ final class NotificationController
     public function readNotification(Request $request): Response
     {
         $updated = $this->db->execute(
-            'UPDATE notifications SET read_at = NOW() WHERE id = :id AND user_id = :uid',
-            ['id' => (int)$request->param('id'), 'uid' => $request->attribute('user')['id']],
+            'UPDATE notifications SET read_at = :now WHERE id = :id AND user_id = :uid',
+            ['now' => date('Y-m-d H:i:s'), 'id' => (int)$request->param('id'), 'uid' => $request->attribute('user')['id']],
         );
         if ($updated === 0) {
             throw HttpException::notFound();
@@ -94,8 +94,8 @@ final class NotificationController
     public function readAllNotifications(Request $request): Response
     {
         $this->db->execute(
-            'UPDATE notifications SET read_at = NOW() WHERE user_id = :uid AND read_at IS NULL',
-            ['uid' => $request->attribute('user')['id']],
+            'UPDATE notifications SET read_at = :now WHERE user_id = :uid AND read_at IS NULL',
+            ['now' => date('Y-m-d H:i:s'), 'uid' => $request->attribute('user')['id']],
         );
         return Response::success();
     }

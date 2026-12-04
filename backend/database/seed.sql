@@ -1,7 +1,7 @@
 -- ============================================================
 -- ParzellenPlaner – Testdaten
 -- Import NACH schema.sql (einmalig; ein zweiter Import ohne schema.sql scheitert bzw. legt Einträge doppelt an).
--- Passwort für ALLE Testkonten: test1234
+-- Passwort für ALLE Testkonten: Test1234!
 -- ============================================================
 
 USE kleingarten;
@@ -10,22 +10,22 @@ USE kleingarten;
 -- Benutzer: 2 Vorstand, 11 Pächter, 3 Bewerber
 -- ------------------------------------------------------------
 INSERT INTO users (id, email, password_hash, role, created_at) VALUES
-( 1, 'klaus.meier@example.com',    '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'vorstand', '2015-02-10 10:00:00'),
-( 2, 'sabine.krueger@example.com', '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'vorstand', '2016-03-05 09:30:00'),
-( 3, 'anna.schulz@example.com',    '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2020-01-15 18:20:00'),
-( 4, 'ali.yilmaz@example.com',     '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2019-04-02 12:00:00'),
-( 5, 'olga.petrova@example.com',   '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2018-11-20 08:45:00'),
-( 6, 'thomas.becker@example.com',  '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2017-09-01 17:10:00'),
-( 7, 'fatma.demir@example.com',    '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2021-02-14 11:00:00'),
-( 8, 'jan.wojcik@example.com',     '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2016-06-30 15:30:00'),
-( 9, 'lena.hoffmann@example.com',  '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2022-03-12 10:15:00'),
-(10, 'peter.wagner@example.com',   '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2014-05-01 09:00:00'),
-(11, 'mehmet.kaya@example.com',    '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2023-01-20 14:40:00'),
-(12, 'julia.fischer@example.com',  '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2023-08-08 16:00:00'),
-(13, 'ingrid.braun@example.com',   '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'paechter', '2012-04-18 10:30:00'),
-(14, 'max.neumann@example.com',    '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'bewerber', '2025-02-03 19:00:00'),
-(15, 'sofia.rossi@example.com',    '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'bewerber', '2025-06-21 20:15:00'),
-(16, 'daniel.schmidt@example.com', '$2y$10$IISICS67cGHt6Ka678f30O2r5q5YrNtbJNoBFX4oFtQ0nJt4yohfO', 'bewerber', '2026-03-09 08:05:00');
+( 1, 'klaus.meier@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'vorstand', '2015-02-10 10:00:00'),
+( 2, 'sabine.krueger@example.com', '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'vorstand', '2016-03-05 09:30:00'),
+( 3, 'anna.schulz@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2020-01-15 18:20:00'),
+( 4, 'ali.yilmaz@example.com',     '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2019-04-02 12:00:00'),
+( 5, 'olga.petrova@example.com',   '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2018-11-20 08:45:00'),
+( 6, 'thomas.becker@example.com',  '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2017-09-01 17:10:00'),
+( 7, 'fatma.demir@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2021-02-14 11:00:00'),
+( 8, 'jan.wojcik@example.com',     '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2016-06-30 15:30:00'),
+( 9, 'lena.hoffmann@example.com',  '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2022-03-12 10:15:00'),
+(10, 'peter.wagner@example.com',   '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2014-05-01 09:00:00'),
+(11, 'mehmet.kaya@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2023-01-20 14:40:00'),
+(12, 'julia.fischer@example.com',  '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2023-08-08 16:00:00'),
+(13, 'ingrid.braun@example.com',   '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'paechter', '2012-04-18 10:30:00'),
+(14, 'max.neumann@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'bewerber', '2025-02-03 19:00:00'),
+(15, 'sofia.rossi@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'bewerber', '2025-06-21 20:15:00'),
+(16, 'daniel.schmidt@example.com', '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'bewerber', '2026-03-09 08:05:00');
 
 INSERT INTO users_data (user_id, first_name, last_name, phone, street, city, zip) VALUES
 ( 1, 'Klaus',  'Meier',    '0511 5550101', 'Limmerstraße 12',       'Hannover', '30451'),
@@ -294,6 +294,28 @@ JOIN users u ON u.role = 'paechter'
 WHERE t.title = 'Hecke schneiden'
 ORDER BY u.id
 LIMIT 2;
+
+-- Pflichtstunden im laufenden Jahr: Anna (3) hat 4 von 10, ein anderer Pächter (4) alle
+INSERT INTO work_hours (user_id, year, hours) VALUES
+(3, YEAR(CURDATE()), 4),
+(4, YEAR(CURDATE()), 10.5);
+
+-- ------------------------------------------------------------
+-- Geräteverleih: Geräte und Buchungen (relativ zum Importdatum)
+-- ------------------------------------------------------------
+INSERT INTO equipment (id, name, description) VALUES
+(1, 'Rasenmäher', 'Benzin, 46 cm Schnittbreite. Bitte vollgetankt zurückgeben.'),
+(2, 'Vertikutierer', 'Elektrisch, Kabel 25 m liegt bei.'),
+(3, 'Gartenhäcksler', 'Für Äste bis 4 cm. Schutzbrille im Geräteschuppen.'),
+(4, 'Schubkarre', NULL),
+(5, 'Heckenschere', 'Akku, zwei Akkus und Ladegerät.'),
+(6, 'Leiter', 'Stehleiter, 3 m.');
+
+-- Anna (3): Rasenmäher in 2 Tagen; ein anderer Pächter (4): Häcksler ab heute
+INSERT INTO equipment_bookings (equipment_id, user_id, starts_on, ends_on) VALUES
+(1, 3, DATE_ADD(CURDATE(), INTERVAL 2 DAY), DATE_ADD(CURDATE(), INTERVAL 3 DAY)),
+(3, 4, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 2 DAY)),
+(1, 4, DATE_ADD(CURDATE(), INTERVAL 7 DAY), DATE_ADD(CURDATE(), INTERVAL 7 DAY));
 
 -- ------------------------------------------------------------
 -- Warteliste: die drei Bewerber mit unterschiedlichen Wünschen

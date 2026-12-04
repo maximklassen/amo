@@ -113,6 +113,11 @@ final class Auth
 
         $this->attempts->clearForEmail($email);
 
+        // Erst nach korrektem Passwort melden, dass das Konto gesperrt ist (verrät nichts über fremde Konten)
+        if ($row['blocked_at'] !== null) {
+            throw new HttpException(403, 'account_blocked', 'Dieses Konto wurde gesperrt. Bitte wende dich an den Vorstand.');
+        }
+
         // Hash auf aktuellen Stand bringen, falls sich der Aufwand (cost) geändert hat
         if (password_needs_rehash((string) $row['password_hash'], PASSWORD_BCRYPT, ['cost' => $this->cost()])) {
             $this->users->updatePasswordHash((int) $row['id'], $this->hashPassword($password));
@@ -210,7 +215,8 @@ final class Auth
 
         $row = $this->users->findById($id);
 
-        if ($row === null) {
+        // Gelöscht oder gesperrt: die Sitzung endet sofort, auch wenn sie noch offen ist
+        if ($row === null || $row['blocked_at'] !== null) {
             $this->session->invalidate();
 
             return null;

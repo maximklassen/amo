@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\EquipmentController;
 use App\Controllers\HealthController;
 use App\Controllers\InvoiceController;
 use App\Controllers\MetersController;
@@ -10,7 +11,9 @@ use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
 use App\Controllers\PostController;
 use App\Controllers\NotificationController;
+use App\Controllers\UserAdminController;
 use App\Controllers\WaitlistController;
+use App\Controllers\WorkHoursController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CsrfMiddleware;
 use App\Http\Middleware\PaechterMiddleware;
@@ -39,10 +42,35 @@ return static function (Router $router): void {
             $r->post('/zaehler/{id:\d+}/readings', [MetersController::class, 'addMeterReading']);
             $r->get('/rechnungen', [InvoiceController::class, 'getInvoices']);
             $r->get('/rechnungen/{id:\d+}', [InvoiceController::class, 'getInvoice']);
+        });
+
+        // Benachrichtigungen sehen alle angemeldeten Rollen, auch Bewerber (z. B. Parzellenangebot)
+        $r->group('/mein-garten/benachrichtigungen', [AuthMiddleware::class], function (Router $r): void {
+            $r->get('', [NotificationController::class, 'getNotifications']);
+            $r->put('/{id:\d+}/read', [NotificationController::class, 'readNotification']);
+            $r->put('/read', [NotificationController::class, 'readAllNotifications']);
             $r->get('/rechnungen/{id:\d+}/pdf', [InvoiceController::class, 'getInvoicePdf']);
             $r->get('/benachrichtigungen', [NotificationController::class, 'getNotifications']);
             $r->put('/benachrichtigungen/{id:\d+}/read', [NotificationController::class, 'readNotification']);
             $r->put('/benachrichtigungen/read', [NotificationController::class, 'readAllNotifications']);
+            $r->get('/arbeitsstunden', [WorkHoursController::class, 'mine']);
+        });
+
+        // Geräteverleih: buchen für Pächter und Vorstand, Geräte verwalten nur der Vorstand
+        $r->group('/geraete', [PaechterMiddleware::class], function (Router $r): void {
+            $r->get('', [EquipmentController::class, 'index']);
+            $r->post('', [EquipmentController::class, 'create'], [VorstandMiddleware::class]);
+            $r->delete('/{id:\d+}', [EquipmentController::class, 'remove'], [VorstandMiddleware::class]);
+            $r->post('/{id:\d+}/buchungen', [EquipmentController::class, 'book']);
+            $r->delete('/buchungen/{id:\d+}', [EquipmentController::class, 'cancel']);
+        });
+
+        // Mitgliederverwaltung (nur Vorstand)
+        $r->group('/admin/users', [AuthMiddleware::class, VorstandMiddleware::class], function (Router $r): void {
+            $r->get('', [UserAdminController::class, 'index']);
+            $r->put('/{id:\d+}/role', [UserAdminController::class, 'changeRole']);
+            $r->post('/{id:\d+}/block', [UserAdminController::class, 'block']);
+            $r->post('/{id:\d+}/unblock', [UserAdminController::class, 'unblock']);
         });
 
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
@@ -51,7 +79,10 @@ return static function (Router $router): void {
         $r->put('/parcels/{id:\d+}', [ParcelController::class, 'update'], [AuthMiddleware::class, VorstandMiddleware::class]);
         // Hinweis des Vorstands an den Pächter einer Parzelle (Eintrag in notifications)
         $r->post('/parcels/{id:\d+}/notifications', [NotificationController::class, 'createForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
-
+        // Pflichtstunden des Pächters im laufenden Jahr
+        $r->get('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'forParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
+        $r->put('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'setForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
+        
         // Warteliste und Parzellenangebote: Vorstand bietet an, der Bewerber nimmt an oder lehnt ab
         $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {
             $r->get('', [WaitlistController::class, 'index'], [VorstandMiddleware::class]);

@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth.js";
+import { homePathFor } from "@/utils/roles.js";
 
 export default function ProtectedRoute({ roles }) {
     const { user, loading } = useAuth();
@@ -11,7 +12,7 @@ export default function ProtectedRoute({ roles }) {
     }
 
     if (roles && !roles.includes(user.role)) {
-        return <Navigate to="/dashboard" replace state={{ forbidden: true }} />;
+        return <Navigate to={homePathFor(user.role)} replace state={{ forbidden: true }} />;
     }
 
     return <Outlet />;

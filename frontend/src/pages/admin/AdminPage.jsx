@@ -1,10 +1,40 @@
-// Platzhalter für den Vorstandsbereich (Parzellen, Pachtverträge und Mitglieder verwalten).
-// Erreichbar nur für die Rolle "vorstand" (siehe ProtectedRoute in App.jsx).
+import { useSearchParams } from 'react-router-dom';
+import MitgliederTab from '@/components/admin/MitgliederTab.jsx';
+import styles from '@/components/admin/Admin.module.css';
+
+// Vorstandsbereich (Route nur für die Rolle "vorstand", siehe ProtectedRoute in App.jsx).
+// Jeder Bereich ist ein Tab; der aktive Tab steht in der URL (?tab=mitglieder), damit Neuladen und Links funktionieren.
+const TABS = [
+    { key: 'mitglieder', label: 'Mitglieder', component: MitgliederTab },
+];
+
 export default function AdminPage() {
+    const [params, setParams] = useSearchParams();
+    const active = TABS.find((tab) => tab.key === params.get('tab')) ?? TABS[0];
+    const Active = active.component;
+
     return (
-        <div className="container" style={{ padding: '40px 24px' }}>
+        <div className={`container ${styles.page}`}>
             <h1>Verwaltung</h1>
-            <p style={{ marginTop: 12 }}>Hier entsteht der Vorstandsbereich.</p>
+
+            <div className={styles.tabs} role="tablist" aria-label="Bereiche der Verwaltung">
+                {TABS.map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab.key === active.key}
+                        className={`${styles.tab} ${tab.key === active.key ? styles.tabActive : ''}`}
+                        onClick={() => setParams({ tab: tab.key })}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
+            <div role="tabpanel">
+                <Active />
+            </div>
         </div>
     );
 }

@@ -23,19 +23,16 @@ export default function SchwarztesBrettPage() {
   const [search, setSearch]         = useState('');
   const [showForm, setShowForm]     = useState(false);
 
-  // Beiträge laden
+// Beiträge laden
 useEffect(() => {
   setLoading(true);
   setError('');
-
-
 
   getPosts({ category: kategorie })
     .then(setPosts)
     .catch(() => setError('Beiträge konnten nicht geladen werden.'))
     .finally(() => setLoading(false));
 }, [kategorie]);
-
 
 
   // Gefilterte Beiträge nach Suchbegriff

@@ -24,7 +24,7 @@ final class UserRepository
     public function findForLogin(string $email): ?array
     {
         return $this->db->first(
-            'SELECT id, email, password_hash, role FROM users WHERE email = :email',
+            'SELECT id, email, password_hash, role, blocked_at FROM users WHERE email = :email',
             ['email' => $email],
         );
     }
@@ -37,7 +37,7 @@ final class UserRepository
     public function findById(int $id): ?array
     {
         return $this->db->first(
-            'SELECT u.id, u.email, u.role, u.created_at,
+            'SELECT u.id, u.email, u.role, u.blocked_at, u.created_at,
                     d.first_name, d.last_name, d.phone, d.street, d.city, d.zip
              FROM users u
              LEFT JOIN users_data d ON d.user_id = u.id
@@ -118,5 +118,74 @@ final class UserRepository
             'UPDATE users SET password_hash = :password_hash WHERE id = :id',
             ['password_hash' => $passwordHash, 'id' => $id],
         );
+    }
+
+    public const ROLES = ['bewerber', 'paechter', 'vorstand'];
+
+    /**
+     * Alle Mitglieder für die Verwaltung (ohne Passwort-Hash).
+     *
+     * @param array{search?: string, role?: string, blocked?: bool|null} $filter
+     * @return list<array<string, mixed>>
+     */
+    public function listForAdmin(array $filter = []): array
+    {
+        $where = [];
+        $params = [];
+
+        $search = trim((string) ($filter['search'] ?? ''));
+        if ($search !== '') {
+            // LIKE-Zeichen im Suchtext selbst neutralisieren ("!" als Escape-Zeichen: gleich in MySQL und SQLite);
+            // jeder Platzhalter nur einmal (echte Prepared Statements)
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search) . '%';
+            $where[] = "(u.email LIKE :s1 ESCAPE '!' OR d.first_name LIKE :s2 ESCAPE '!' OR d.last_name LIKE :s3 ESCAPE '!')";
+            $params += ['s1' => $like, 's2' => $like, 's3' => $like];
+        }
+
+        if (($filter['role'] ?? '') !== '') {
+            $where[] = 'u.role = :role';
+            $params['role'] = $filter['role'];
+        }
+
+        if (($filter['blocked'] ?? null) !== null) {
+            $where[] = $filter['blocked'] ? 'u.blocked_at IS NOT NULL' : 'u.blocked_at IS NULL';
+        }
+
+        return $this->db->select(
+            'SELECT u.id, u.email, u.role, u.blocked_at, u.created_at, d.first_name, d.last_name, d.phone
+             FROM users u LEFT JOIN users_data d ON d.user_id = u.id'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY d.last_name, d.first_name, u.id',
+            $params,
+        );
+    }
+
+    /** @return array<string, mixed>|null id, email, role, blocked_at, first_name, last_name */
+    public function findForAdmin(int $id): ?array
+    {
+        return $this->db->first(
+            'SELECT u.id, u.email, u.role, u.blocked_at, u.created_at, d.first_name, d.last_name, d.phone
+             FROM users u LEFT JOIN users_data d ON d.user_id = u.id WHERE u.id = :id',
+            ['id' => $id],
+        );
+    }
+
+    public function setRole(int $id, string $role): void
+    {
+        $this->db->execute('UPDATE users SET role = :role WHERE id = :id', ['role' => $role, 'id' => $id]);
+    }
+
+    /** Sperrt (Zeitstempel) oder entsperrt (null). */
+    public function setBlockedAt(int $id, ?string $blockedAt): void
+    {
+        $this->db->execute('UPDATE users SET blocked_at = :b WHERE id = :id', ['b' => $blockedAt, 'id' => $id]);
+    }
+
+    public function hasActiveLease(int $userId, string $today): bool
+    {
+        return (int) $this->db->scalar(
+            'SELECT COUNT(*) FROM leases WHERE user_id = :uid AND (end_date IS NULL OR end_date >= :today)',
+            ['uid' => $userId, 'today' => $today],
+        ) > 0;
     }
 }
