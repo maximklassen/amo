@@ -23,81 +23,17 @@ export default function SchwarztesBrettPage() {
   const [search, setSearch]         = useState('');
   const [showForm, setShowForm]     = useState(false);
 
-  // Beiträge laden
-  // Тимчасово — замість API виклику
+// Beiträge laden
 useEffect(() => {
   setLoading(true);
+  setError('');
 
-  const mockPosts = [
-    {
-      id: 1,
-      title: 'Tomatenpflanzen abzugeben',
-      body: 'Ich habe zu viele Jungpflanzen gezogen, ca. 20 Stück, Sorte Harzfeuer.',
-      category: 'verschenken',
-      created_at: '2026-11-01T10:00:00',
-      author: { first_name: 'Anna', last_name: 'Schulz' },
-    },
-    {
-      id: 2,
-      title: 'Suche Schubkarre',
-      body: 'Wer hat eine gebrauchte Schubkarre übrig? Gern gegen Zucchini-Tausch.',
-      category: 'suche',
-      created_at: '2026-11-05T14:30:00',
-      author: { first_name: 'Peter', last_name: 'Wagner' },
-    },
-    {
-      id: 3,
-      title: 'Zucchini gegen Tomaten',
-      body: 'Biete frische Zucchini aus dem Garten, suche Tomaten oder Paprika.',
-      category: 'tausch',
-      created_at: '2026-11-10T09:15:00',
-      author: { first_name: 'Lena', last_name: 'Hoffmann' },
-    },
-    {
-      id: 4,
-      title: 'Alte Gartengeräte abzugeben',
-      body: 'Harke, Spaten und Gießkanne — kostenlos abzugeben für neue Gärtner.',
-      category: 'verschenken',
-      created_at: '2026-11-15T11:00:00',
-      author: { first_name: 'Klaus', last_name: 'Meier' },
-    },
-    {
-      id: 5,
-      title: 'Suche Blumenerde',
-      body: 'Brauche ca. 50 Liter Blumenerde. Zahle oder tausche gegen frisches Gemüse.',
-      category: 'suche',
-      created_at: '2026-11-18T16:45:00',
-      author: { first_name: 'Fatma', last_name: 'Demir' },
-    },
-    {
-      id: 6,
-      title: 'Kürbisse zu verschenken',
-      body: 'Ernte war sehr gut dieses Jahr — wer möchte Kürbisse? Einfach vorbeikommen.',
-      category: 'sonstiges',
-      created_at: '2026-11-20T08:30:00',
-      author: { first_name: 'Ingrid', last_name: 'Braun' },
-    },
-  ];
-
-  // Filtere nach Kategorie
-  const filtered = kategorie
-    ? mockPosts.filter((p) => p.category === kategorie)
-    : mockPosts;
-
-
-  setTimeout(() => {
-    setPosts(filtered);
-    setLoading(false);
-  }, 300)
+  getPosts({ category: kategorie })
+    .then(setPosts)
+    .catch(() => setError('Beiträge konnten nicht geladen werden.'))
+    .finally(() => setLoading(false));
 }, [kategorie]);
 
-  // useEffect(() => {
-  //   setLoading(true);
-  //   getPosts({ category: kategorie })
-  //     .then(setPosts)
-  //     .catch(() => setError('Beiträge konnten nicht geladen werden.'))
-  //     .finally(() => setLoading(false));
-  // }, [kategorie]);
 
   // Gefilterte Beiträge nach Suchbegriff
   const filtered = posts.filter((p) =>
