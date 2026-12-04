@@ -54,6 +54,7 @@ function EditableFields({ parcel, onSave }) {
     const [errors, setErrors] = useState({});
     const [error, setError] = useState('');
     const [saved, setSaved] = useState(false);
+    const [newMeters, setNewMeters] = useState([]);
     const [saving, setSaving] = useState(false);
 
     const original = toDraft(parcel);
@@ -79,7 +80,8 @@ function EditableFields({ parcel, onSave }) {
         setError('');
 
         try {
-            await onSave(parcel.id, { ...draft, size_m2: Number(draft.size_m2) });
+            const created = await onSave(parcel.id, { ...draft, size_m2: Number(draft.size_m2) });
+            setNewMeters(Array.isArray(created) ? created : []);
             setSaved(true);
         } catch (err) {
             if (err.errors && Object.keys(err.errors).length > 0) setErrors(err.errors);
@@ -122,7 +124,11 @@ function EditableFields({ parcel, onSave }) {
             </ul>
 
             <Notice type="error">{error}</Notice>
-            <Notice type="success">{saved && !dirty ? 'Änderungen gespeichert.' : ''}</Notice>
+            <Notice type="success">
+                {saved && !dirty
+                    ? ['Änderungen gespeichert.', ...newMeters.map((m) => `Neuer ${m.type === 'wasser' ? 'Wasserzähler' : 'Stromzähler'} angelegt: ${m.number}.`)].join(' ')
+                    : ''}
+            </Notice>
 
             <button type="submit" className="btn btn--primary" disabled={!dirty || saving}>
                 <Save size={16} aria-hidden="true" /> {saving ? 'Wird gespeichert …' : 'Speichern'}

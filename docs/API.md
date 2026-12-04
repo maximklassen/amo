@@ -310,11 +310,15 @@ Zugriff: `vorstand`
 Status ist immer `frei`. → `201` neue Parzelle · Fehler: `400` · `403` · `409` Nummer existiert
 
 ### PUT `/api/parcels/6`
-Zugriff: `vorstand`. Status wird **nicht** hier geändert (nur über Pachtverträge).
+Zugriff: `vorstand`. Ändert Größe, Ausstattung und Status (Nummer und Lageplan bleiben).
 ```json
-{ "size_m2": 250, "has_water": true, "has_power": true, "has_hut": false, "svg_path": "..." }
+{ "size_m2": 250, "has_water": true, "has_power": true, "has_hut": false, "status": "verpachtet" }
 ```
-→ `200` Parzelle · Fehler: `400` · `403` · `404`
+Status: `frei` nur ohne Pächter, `verpachtet`/`gekündigt` nur mit Pächter (geprüft nur bei Statuswechsel).
+**Zähler:** Ist Wasser/Strom gesetzt und kein Zähler dieses Typs eingebaut (`removed_at IS NULL`), wird in derselben Transaktion
+einer angelegt; die Nummer ist die höchste vorhandene + 1 (`W-1017`, `S-2017`; erster Zähler `W-1001` bzw. `S-2001`).
+→ `200` Parzelle plus `"new_meters": [ { "type": "wasser", "number": "W-1017" } ]` (leer, wenn nichts angelegt wurde)
+Fehler: `400` · `403` · `404` · `409` `has_tenant` / `no_tenant`
 
 ### DELETE `/api/parcels/17`
 Zugriff: `vorstand` → `200` `{ "ok": true }`
@@ -485,11 +489,12 @@ Pro Parzelle und Jahr höchstens eine nicht stornierte Rechnung (erneutes Abrech
 { "year": 2026, "issued_at": "2026-12-04", "due_at": "2027-01-03",
   "tariffs": { "pacht_pro_m2": 0.3, "mitgliedsbeitrag": 30.0, "wasser_pro_m3": 2.5, "strom_pro_kwh": 0.35 },
   "parcels": [ { "parcel_id": 3, "parcel_number": "3", "tenant_id": 3, "tenant_name": "Anna Schulz", "tenant_email": "…",
-                 "state": "bereit", "issues": [], "invoice_number": "2026-003", "total": 349.0,
+                 "state": "bereit", "issues": [], "notes": [], "invoice_number": "2026-003", "total": 349.0,
                  "items": [ { "description": "Pacht", "quantity": 250.0, "unit": "m²", "unit_price": 0.3, "amount": 75.0 } ] } ],
   "summary": { "ready": 3, "billed": 0, "incomplete": 1, "total": 475.5 } }
 ```
-`state`: `bereit` · `abgerechnet` (es gibt schon eine Rechnung) · `unvollstaendig` (`issues` nennt den Grund, z. B. fehlender Zählerstand).
+`state`: `bereit` · `abgerechnet` (es gibt schon eine Rechnung) · `unvollstaendig` (`issues` nennt den Grund: fehlender Zählerstand für das Jahr oder das Vorjahr, Stand kleiner als der alte).
+`notes`: Hinweise, die nicht blockieren, z. B. „Strom: Kein Zähler vorhanden, nicht berechnet“ (Parzelle hat den Anschluss vermerkt, aber keinen Zähler: die Position entfällt, der Rest wird abgerechnet).
 Fehler: `400` Jahr ungültig/Zukunft · `403` · `409` `tariff_missing`
 
 ### POST `/api/admin/billing`

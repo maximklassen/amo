@@ -8,6 +8,7 @@ use App\Auth\Auth;
 use App\Database\Connection;
 use App\Http\HttpException;
 use App\Http\Request;
+use App\Repositories\MeterRepository;
 use App\Repositories\ParcelRepository;
 use App\Support\Validator;
 
@@ -27,6 +28,7 @@ final class ParcelController
         private readonly Auth $auth,
         private readonly Connection $db,
         private readonly Validator $validator,
+        private readonly MeterRepository $meters,
     ) {
     }
 
@@ -141,7 +143,15 @@ final class ParcelController
 
             $this->parcels->updateDetails($parcel['id'], $data);
 
-            return $this->parcels->find($parcel['id']);
+            // Wasser/Strom vorhanden, aber kein Zähler eingebaut: Zähler mit der nächsten Nummer anlegen (W-1017, S-2017 …)
+            $newMeters = [];
+            foreach (['wasser' => 'has_water', 'strom' => 'has_power'] as $type => $flag) {
+                if ($data[$flag] && !$this->meters->hasActive($parcel['id'], $type)) {
+                    $newMeters[] = ['type' => $type, 'number' => $this->meters->create($parcel['id'], $type)];
+                }
+            }
+
+            return $this->parcels->find($parcel['id']) + ['new_meters' => $newMeters];
         });
     }
 
