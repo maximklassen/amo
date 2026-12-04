@@ -37,7 +37,7 @@ final class UserRepository
     public function findById(int $id): ?array
     {
         return $this->db->first(
-            'SELECT u.id, u.email, u.role, u.blocked_at, u.created_at,
+            'SELECT u.id, u.email, u.role, u.blocked_at, u.rules_accepted_at, u.created_at,
                     d.first_name, d.last_name, d.phone, d.street, d.city, d.zip
              FROM users u
              LEFT JOIN users_data d ON d.user_id = u.id
@@ -173,6 +173,14 @@ final class UserRepository
     public function setRole(int $id, string $role): void
     {
         $this->db->execute('UPDATE users SET role = :role WHERE id = :id', ['role' => $role, 'id' => $id]);
+    }
+
+    public function acceptRules(int $id): void
+    {
+        $this->db->execute(
+            'UPDATE users SET rules_accepted_at = CURRENT_TIMESTAMP WHERE id = :id AND rules_accepted_at IS NULL',
+            ['id' => $id],
+        );
     }
 
     /** Sperrt (Zeitstempel) oder entsperrt (null). */

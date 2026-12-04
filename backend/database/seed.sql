@@ -27,6 +27,8 @@ INSERT INTO users (id, email, password_hash, role, created_at) VALUES
 (15, 'sofia.rossi@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'bewerber', '2025-06-21 20:15:00'),
 (16, 'daniel.schmidt@example.com', '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'bewerber', '2026-03-09 08:05:00');
 
+UPDATE users SET rules_accepted_at = created_at WHERE role = 'paechter' AND id <> 3;
+
 INSERT INTO users_data (user_id, first_name, last_name, phone, street, city, zip) VALUES
 ( 1, 'Klaus',  'Meier',    '0511 5550101', 'Limmerstraße 12',       'Hannover', '30451'),
 ( 2, 'Sabine', 'Krüger',   '0511 5550102', 'Lister Meile 45',       'Hannover', '30161'),
@@ -240,6 +242,33 @@ INSERT INTO notifications (user_id, title, body, link, read_at, created_at) VALU
 (3, 'Bemerkung zur Begehung', 'Die Hecke an der Wegseite ist höher als 1,25 m. Bitte bis Ende November schneiden.', NULL, NULL, '2026-10-28 14:30:00'),
 (3, 'Neue Rechnung 2026-003', 'Betrag: 205,75 €, fällig am 01.12.2026.', '/mein-garten/rechnungen', NULL, '2026-11-01 08:00:00');
 
+
+-- Schwarzes Brett Testdaten
+INSERT INTO posts (user_id, title, body, category, is_visible) VALUES
+(2, 'Tomatenpflanzen abzugeben',
+ 'Ich habe zu viele Jungpflanzen gezogen, ca. 20 Stück, Sorte Harzfeuer. Einfach melden!',
+ 'verschenken', TRUE),
+
+(3, 'Suche Schubkarre',
+ 'Wer hat eine gebrauchte Schubkarre übrig? Gern gegen Zucchini-Tausch.',
+ 'suche', TRUE),
+
+(2, 'Zucchini gegen Tomaten',
+ 'Biete frische Zucchini aus dem Garten, suche Tomaten oder Paprika.',
+ 'tausch', TRUE),
+
+(4, 'Alte Gartengeräte abzugeben',
+ 'Harke, Spaten und Gießkanne — kostenlos abzugeben für neue Gärtner.',
+ 'verschenken', TRUE),
+
+(3, 'Suche Blumenerde',
+ 'Brauche ca. 50 Liter Blumenerde. Zahle oder tausche gegen frisches Gemüse.',
+ 'suche', TRUE),
+
+(2, 'Kürbisse zu verschenken',
+ 'Ernte war sehr gut dieses Jahr — wer möchte Kürbisse? Einfach vorbeikommen.',
+ 'sonstiges', TRUE);
+ 
 -- ------------------------------------------------------------
 -- Gemeinschaftsarbeit: Aufgaben (angelegt vom ersten Vorstand)
 -- Termine relativ zum Importdatum, damit sie immer in der Zukunft liegen.

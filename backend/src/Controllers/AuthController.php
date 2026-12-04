@@ -9,6 +9,7 @@ use App\Core\Config;
 use App\Http\Csrf;
 use App\Http\Request;
 use App\Http\Response;
+use App\Repositories\UserRepository;
 use App\Support\Validator;
 
 /**
@@ -22,6 +23,7 @@ final class AuthController
         private readonly Csrf $csrf,
         private readonly Validator $validator,
         private readonly Config $config,
+        private readonly UserRepository $users,
     ) {
     }
 
@@ -82,5 +84,12 @@ final class AuthController
         $this->auth->logout();
 
         return ['ok' => true];
+    }
+
+    public function acceptRules(Request $request): array
+    {
+        $this->users->acceptRules((int) $request->attribute('user')['id']);
+
+        return ['user' => $this->auth->refresh()];
     }
 }
