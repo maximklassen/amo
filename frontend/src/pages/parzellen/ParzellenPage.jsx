@@ -28,8 +28,10 @@ export default function ParzellenPage() {
 
     // Speichern aus der Detailkarte: Antwort des Servers in die Liste übernehmen (Pächter und is_mine bleiben erhalten)
     const handleSave = async (id, data) => {
-        const updated = await updateParcel(id, data);
+        // new_meters: automatisch angelegte Zähler (gehören nicht zur Parzelle), die Karte zeigt sie als Hinweis
+        const { new_meters: newMeters = [], ...updated } = await updateParcel(id, data);
         setParcels((current) => current.map((parcel) => (parcel.id === id ? { ...parcel, ...updated } : parcel)));
+        return newMeters;
     };
 
     const selected = parcels?.find((parcel) => parcel.id === selectedId) ?? null;

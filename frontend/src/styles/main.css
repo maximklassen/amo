@@ -64,6 +64,9 @@ h1 { font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 800; }
 h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; }
 h3 { font-size: 1.25rem; font-weight: 600; }
 p  { color: var(--color-text-muted); }
+main {
+  padding-bottom: 1rem;
+}
 
 .container {
   width: 100%;
@@ -95,7 +98,7 @@ p  { color: var(--color-text-muted); }
   background-color: var(--color-primary);
   color: #ffffff;
 }
-.btn--primary:hover {
+.btn--primary:hover:not(:disabled) {
   background-color: var(--color-primary-dark);
   box-shadow: var(--shadow-green);
 }
@@ -105,10 +108,15 @@ p  { color: var(--color-text-muted); }
   color: var(--color-primary);
   border: 2px solid var(--color-primary);
 }
-.btn--outline:hover {
+.btn--outline:hover:not(:disabled) {
   background-color: var(--color-primary);
   color: #ffffff;
 }
 
 .btn--lg { padding: 15px 32px; font-size: 1rem; }
 .btn--sm { padding: 8px 16px; font-size: 0.875rem; }
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

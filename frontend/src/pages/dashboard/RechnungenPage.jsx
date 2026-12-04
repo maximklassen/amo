@@ -159,7 +159,7 @@ function InvoiceCard({ invoice }) {
 
 export default function RechnungenPage() {
     const { data: invoices = [], loading, error } = useApi(getInvoices);
-
+    console.log('Error: ' + error);
     return (
         <>
             <DashboardPageHeader title="Rechnungen" subtitle="Deine Rechnungen zum Ansehen, Drucken und als PDF." />

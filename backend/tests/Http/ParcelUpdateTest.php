@@ -21,6 +21,10 @@ final class ParcelUpdateTest extends ApiTestCase
             id INTEGER PRIMARY KEY AUTOINCREMENT, parcel_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
             start_date DATE NOT NULL, end_date DATE NULL)');
 
+        $this->db->execute('CREATE TABLE meters (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, parcel_id INTEGER NOT NULL, type VARCHAR(10) NOT NULL,
+            number VARCHAR(30) NOT NULL UNIQUE, removed_at DATE NULL)');
+
         $this->annaId = $this->insertUser('anna@example.de', 'geheim123', 'paechter');
 
         $this->db->execute("INSERT INTO parcels (id, number, size_m2, has_water, svg_path, status) VALUES
@@ -44,7 +48,8 @@ final class ParcelUpdateTest extends ApiTestCase
         [$status, $body] = $this->call('PUT', '/api/parcels/1', $this->data(), $this->vorstand());
 
         self::assertSame(200, $status);
-        self::assertSame(['id' => 1, 'number' => '1', 'size_m2' => 320, 'has_water' => true, 'has_power' => true, 'has_hut' => false, 'svg_path' => 'M1 1 h5 v5 z', 'status' => 'verpachtet'], $body['response']);
+        self::assertSame(['id' => 1, 'number' => '1', 'size_m2' => 320, 'has_water' => true, 'has_power' => true, 'has_hut' => false, 'svg_path' => 'M1 1 h5 v5 z', 'status' => 'verpachtet',
+            'new_meters' => [['type' => 'wasser', 'number' => 'W-1001'], ['type' => 'strom', 'number' => 'S-2001']]], $body['response']);
 
         $row = $this->db->first('SELECT * FROM parcels WHERE id = 1');
         self::assertSame(320, (int) $row['size_m2']);
@@ -124,5 +129,45 @@ final class ParcelUpdateTest extends ApiTestCase
         $this->vorstand();
 
         self::assertSame(403, $this->call('PUT', '/api/parcels/1', $this->data())[0]);
+    }
+
+    public function testMissingMetersAreCreatedWithNextNumber(): void
+    {
+        $this->db->execute("INSERT INTO meters (parcel_id, type, number) VALUES (9, 'wasser', 'W-1016'), (9, 'strom', 'S-2016'), (9, 'wasser', 'W-1004')");
+
+        [, $body] = $this->call('PUT', '/api/parcels/1', $this->data(), $this->vorstand());
+
+        self::assertSame([['type' => 'wasser', 'number' => 'W-1017'], ['type' => 'strom', 'number' => 'S-2017']], $body['response']['new_meters']);
+        self::assertSame(2, (int) $this->db->first('SELECT COUNT(*) AS c FROM meters WHERE parcel_id = 1')['c']);
+    }
+
+    public function testExistingMeterIsKeptAndNothingIsCreatedTwice(): void
+    {
+        $this->db->execute("INSERT INTO meters (parcel_id, type, number) VALUES (1, 'wasser', 'W-1001')");
+        $token = $this->vorstand();
+
+        [, $first] = $this->call('PUT', '/api/parcels/1', $this->data(), $token);
+        [, $second] = $this->call('PUT', '/api/parcels/1', $this->data(['size_m2' => 330]), $token);
+
+        self::assertSame([['type' => 'strom', 'number' => 'S-2001']], $first['response']['new_meters']);
+        self::assertSame([], $second['response']['new_meters']);
+        self::assertSame(2, (int) $this->db->first('SELECT COUNT(*) AS c FROM meters WHERE parcel_id = 1')['c']);
+    }
+
+    public function testRemovedMeterDoesNotCount(): void
+    {
+        $this->db->execute("INSERT INTO meters (parcel_id, type, number, removed_at) VALUES (1, 'wasser', 'W-1001', '2025-05-01')");
+
+        [, $body] = $this->call('PUT', '/api/parcels/1', $this->data(['has_power' => false]), $this->vorstand());
+
+        self::assertSame([['type' => 'wasser', 'number' => 'W-1002']], $body['response']['new_meters']);
+    }
+
+    public function testNoMetersWithoutWaterOrPower(): void
+    {
+        [, $body] = $this->call('PUT', '/api/parcels/2', $this->data(['has_water' => false, 'has_power' => false, 'status' => 'frei']), $this->vorstand());
+
+        self::assertSame([], $body['response']['new_meters']);
+        self::assertSame(0, (int) $this->db->first('SELECT COUNT(*) AS c FROM meters')['c']);
     }
 }

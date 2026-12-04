@@ -97,6 +97,8 @@ Status: ✅ erfüllt und belegt · ⚠️ teilweise / nur für die Entwicklung �
 | S-81 | Zustandsregeln werden serverseitig erzwungen | Statuswechsel nur gültig (z. B. keine zwei Angebote für eine Parzelle, „frei“ nur ohne Pächter), sonst 409 | `WaitlistTest`, `ParcelUpdateTest` | ✅ |
 | S-82 | Missbrauch durch Massenanfragen begrenzen | nur Login und Passwortwechsel sind begrenzt; Registrierung und übrige Endpunkte haben keine Rate-Limits | siehe Abschnitt 4, Punkt 3 | ⚠️ |
 | S-83 | Fehler haben den passenden HTTP-Status (Clients, Proxys und Monitoring erkennen sie) | `MetersController` nutzt `HttpException` (400/404) und `201` statt Fehlerhülle mit HTTP 200 | `MetersTest` | ✅ |
+| S-84 | Rechnungen sind nur für Besitzer und Vorstand abrufbar | Pächter-Abfragen filtern nach `user_id` (fremde Rechnung → 404, Nummern nicht erratbar); Admin-Routen nur Vorstand; Statuswechsel werden geloggt, stornierte Rechnungen sind gesperrt | `InvoiceAdminTest` | ✅ |
+| S-85 | Abrechnung ist nur für den Vorstand möglich, nicht doppelt auslösbar und konsistent | `VorstandMiddleware`; eine Transaktion (alles oder nichts) mit Sperre der Parzellen (`FOR UPDATE`); höchstens eine nicht stornierte Rechnung je Parzelle und Jahr; Tarife werden kopiert; Ereignis wird geloggt | `BillingTest` (9 Tests) | ✅ |
 
 ## 3. Zusammenfassung
 

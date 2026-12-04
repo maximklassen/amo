@@ -219,9 +219,9 @@ INSERT INTO meter_readings (meter_id, read_at, value) VALUES
 -- ------------------------------------------------------------
 -- Rechnungen: Anna Schulz (Parzelle 3, 250 m², nur Wasser) für 2025 und 2026
 -- ------------------------------------------------------------
-INSERT INTO invoices (id, number, user_id, parcel_id, year, issued_at, due_at, status) VALUES
-(1, '2025-003', 3, 3, 2025, '2025-11-01', '2025-12-01', 'bezahlt'),
-(2, '2026-003', 3, 3, 2026, '2026-11-01', '2026-12-01', 'offen');
+INSERT INTO invoices (id, number, user_id, parcel_id, year, issued_at, due_at, status, paid_at) VALUES
+(1, '2025-003', 3, 3, 2025, '2025-11-01', '2025-12-01', 'bezahlt', '2025-11-20'),
+(2, '2026-003', 3, 3, 2026, '2026-11-01', '2026-12-01', 'offen', NULL);
 
 INSERT INTO invoice_items (invoice_id, description, quantity, unit, unit_price, amount) VALUES
 (1, 'Pacht',            250.00, 'm²',  0.30,  75.00),

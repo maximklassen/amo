@@ -82,7 +82,7 @@ final class InvoiceController
 
     private function fetchInvoices(int $userId, string $where = '', array $params = []): array
     {
-        $query = 'SELECT i.`id`, i.`number`, i.`year`, i.`issued_at`, i.`due_at`, i.`status`, p.`number` AS parcel_number,';
+        $query = 'SELECT i.`id`, i.`number`, i.`year`, i.`issued_at`, i.`due_at`, i.`status`, i.`paid_at`, p.`number` AS parcel_number,';
         $query .= ' it.`id` AS item_id, it.`description`, it.`quantity`, it.`unit`, it.`unit_price`, it.`amount`';
         $query .= ' FROM invoices i JOIN parcels p ON p.`id` = i.`parcel_id`';
         $query .= ' LEFT JOIN invoice_items it ON it.`invoice_id` = i.`id`';
@@ -108,6 +108,7 @@ final class InvoiceController
                 'issued_at' => $row['issued_at'],
                 'due_at' => $row['due_at'],
                 'status' => $row['status'],
+                'paid_at' => $row['paid_at'],
                 'payment' => $payment,
                 'total' => 0.0,
                 'items' => [],
