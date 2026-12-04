@@ -37,6 +37,7 @@ return static function (Router $router): void {
             $r->post('/register', [AuthController::class, 'register']);
             $r->post('/login', [AuthController::class, 'login']);
             $r->post('/logout', [AuthController::class, 'logout'], [AuthMiddleware::class]);
+            $r->post('/regeln', [AuthController::class, 'acceptRules'], [AuthMiddleware::class]);
         });
 
         $r->group('/mein-garten', [PaechterMiddleware::class], function (Router $r): void {

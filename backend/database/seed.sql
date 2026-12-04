@@ -27,6 +27,8 @@ INSERT INTO users (id, email, password_hash, role, created_at) VALUES
 (15, 'sofia.rossi@example.com',    '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'bewerber', '2025-06-21 20:15:00'),
 (16, 'daniel.schmidt@example.com', '$2y$10$oTH7AcEV3B12hegM.aCB5.z6xoSKcfo3nvqCc0uESvl0q3Nxsu1.i', 'bewerber', '2026-03-09 08:05:00');
 
+UPDATE users SET rules_accepted_at = created_at WHERE role = 'paechter' AND id <> 3;
+
 INSERT INTO users_data (user_id, first_name, last_name, phone, street, city, zip) VALUES
 ( 1, 'Klaus',  'Meier',    '0511 5550101', 'Limmerstraße 12',       'Hannover', '30451'),
 ( 2, 'Sabine', 'Krüger',   '0511 5550102', 'Lister Meile 45',       'Hannover', '30161'),

@@ -26,6 +26,7 @@ import SchwarztesBrettPage from "@/pages/schwarzesbrett/SchwarztesBrettPage.jsx"
 import ProfilPage from "@/pages/profil/ProfilPage.jsx";
 import EinstellungenPage from "@/pages/einstellungen/EinstellungenPage.jsx";
 import NotFoundPage from "@/pages/NotFoundPage.jsx";
+import RegelnPage from "@/pages/regeln/RegelnPage.jsx";
 
 import AdminPage from "@/pages/admin/AdminPage.jsx";
 
@@ -41,6 +42,7 @@ export default function App() {
                     <Route path="/ueber-uns" element={<UeberUnsPage />} />
                     <Route path="/kontakt" element={<KontaktPage />} />
                     <Route path="/login" element={<LoginPage />} />
+                    <Route path="/regeln" element={<RegelnPage />} />
 
                     {/* Alle angemeldeten Rollen (auch Bewerber) */}
                     <Route element={<ProtectedRoute />}>
