@@ -56,6 +56,7 @@ CREATE TABLE
     password_hash VARCHAR(255) NOT NULL,
     role ENUM ('bewerber', 'paechter', 'vorstand') NOT NULL DEFAULT 'bewerber',
     blocked_at DATETIME NULL DEFAULT NULL,
+    rules_accepted_at DATETIME NULL DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   ) ENGINE = InnoDB;
 

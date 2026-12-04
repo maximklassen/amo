@@ -234,6 +234,7 @@ final class Auth
             'street'     => $row['street'],
             'city'       => $row['city'],
             'zip'        => $row['zip'],
+            'rules_accepted_at' => $row['rules_accepted_at'],
             'created_at' => (string) $row['created_at'],
         ];
     }
