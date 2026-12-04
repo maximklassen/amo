@@ -6,11 +6,11 @@ import styles from './SchwarztesBrettPage.module.css';
 
 // Kategorie-Konfiguration
 const KATEGORIEN = [
-  { id: '',             label: 'Alle',         icon: <Leaf size={16} /> },
-  { id: 'verschenken',  label: 'Verschenken',  icon: <Gift size={16} /> },
-  { id: 'tausch',       label: 'Tausch',       icon: <ArrowLeftRight size={16} /> },
-  { id: 'suche',        label: 'Suche',        icon: <Search size={16} /> },
-  { id: 'ankündigung',  label: 'Ankündigung',  icon: <Megaphone size={16} /> },
+  { id: '',            label: 'Alle',        icon: <Leaf size={16} /> },
+  { id: 'verschenken', label: 'Verschenken', icon: <Gift size={16} /> },
+  { id: 'tausch',      label: 'Tausch',      icon: <ArrowLeftRight size={16} /> },
+  { id: 'suche',       label: 'Suche',       icon: <Search size={16} /> },
+  { id: 'sonstiges',   label: 'Sonstiges',   icon: <Megaphone size={16} /> },
 ];
 
 export default function SchwarztesBrettPage() {
@@ -24,13 +24,19 @@ export default function SchwarztesBrettPage() {
   const [showForm, setShowForm]     = useState(false);
 
   // Beiträge laden
-  useEffect(() => {
-    setLoading(true);
-    getPosts({ category: kategorie })
-      .then(setPosts)
-      .catch(() => setError('Beiträge konnten nicht geladen werden.'))
-      .finally(() => setLoading(false));
-  }, [kategorie]);
+useEffect(() => {
+  setLoading(true);
+  setError('');
+
+
+
+  getPosts({ category: kategorie })
+    .then(setPosts)
+    .catch(() => setError('Beiträge konnten nicht geladen werden.'))
+    .finally(() => setLoading(false));
+}, [kategorie]);
+
+
 
   // Gefilterte Beiträge nach Suchbegriff
   const filtered = posts.filter((p) =>

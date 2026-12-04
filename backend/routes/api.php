@@ -8,6 +8,7 @@ use App\Controllers\InvoiceController;
 use App\Controllers\MetersController;
 use App\Controllers\ParcelController;
 use App\Controllers\ProfileController;
+use App\Controllers\PostController;
 use App\Controllers\NotificationController;
 use App\Controllers\WaitlistController;
 use App\Http\Middleware\AuthMiddleware;
@@ -68,5 +69,11 @@ return static function (Router $router): void {
             $r->put('', [ProfileController::class, 'update']);
             $r->put('/password', [ProfileController::class, 'changePassword']);
         });
-    });
+
+        // Schwarzes Brett — öffentlich lesen, angemeldet erstellen
+        $r->get('/posts',              [PostController::class, 'index']);
+            $r->get('/posts/{id:\d+}',    [PostController::class, 'show']);
+            $r->post('/posts',             [PostController::class, 'store'],   [AuthMiddleware::class]);
+            $r->delete('/posts/{id:\d+}', [PostController::class, 'destroy'], [AuthMiddleware::class]);
+        });
 };
