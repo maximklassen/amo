@@ -1,0 +1,97 @@
+/* --- Legal Pages (Datenschutz + Impressum) --- */
+
+.page {
+  background-color: var(--color-bg);
+  min-height: calc(100vh - var(--header-height));
+  padding: 60px 24px;
+}
+
+.inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* --- Kopfzeile --- */
+.header {
+  margin-bottom: 48px;
+  padding-bottom: 32px;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  background: rgba(45, 106, 79, 0.1);
+  color: var(--color-primary);
+  border-radius: var(--radius-full);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  color: var(--color-text);
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+}
+
+/* --- Inhalt --- */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* --- Abschnitt --- */
+.section h2 {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section p {
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+  line-height: 1.8;
+  margin-bottom: 12px;
+}
+
+.section p:last-child {
+  margin-bottom: 0;
+}
+
+.section ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  padding-left: 8px;
+}
+
+.section ul li {
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+  padding-left: 20px;
+  position: relative;
+}
+
+.section ul li::before {
+  content: '🌿';
+  position: absolute;
+  left: 0;
+  font-size: 0.75rem;
+  top: 2px;
+}
