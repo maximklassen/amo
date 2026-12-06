@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Leaf, Gift, ArrowLeftRight, Search, Megaphone, Plus } from 'lucide-react';
-import { getPosts, createPost } from '@/api/api.js';
+import { Leaf, Gift, ArrowLeftRight, Search, Megaphone, Plus, Pencil, Trash2 } from 'lucide-react';
+import { getPosts, createPost, deletePost, updatePost } from '@/api/api.js';
 import { useAuth } from '@/hooks/useAuth.js';
 import styles from './SchwarztesBrettPage.module.css';
 
@@ -22,6 +22,7 @@ export default function SchwarztesBrettPage() {
   const [kategorie, setKategorie]   = useState('');
   const [search, setSearch]         = useState('');
   const [showForm, setShowForm]     = useState(false);
+  const [editPost, setEditPost]     = useState(null);
 
 
   
@@ -44,6 +45,28 @@ useEffect(() => {
     p.body.toLowerCase().includes(search.toLowerCase())
   );
 
+  const handleDelete = (id) => {
+    setPosts((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const handleEdit = (post) => {
+    setEditPost(post);
+    setShowForm(true);
+  };
+
+  const handleUpdated = (updated) => {
+    setPosts((prev) => prev.map((p) => p.id === updated.id ? updated : p));
+    setShowForm(false);
+    setEditPost(null);
+  };
+
+  const handleCloseForm = () => {
+    setShowForm(false);
+    setEditPost(null);
+  };
+
+
+
   return (
     <div className={styles.page}>
 
@@ -58,7 +81,7 @@ useEffect(() => {
         {user?.rolle !== 'bewerber' && (
           <button
             className={`btn btn--primary ${styles.addBtn}`}
-            onClick={() => setShowForm(true)}
+            onClick={() => {setEditPost(null), setShowForm(true)}}
           >
             <Plus size={18} />
             Beitrag erstellen
@@ -96,14 +119,11 @@ useEffect(() => {
       {error && <p className={styles.error}>{error}</p>}
 
       {/* Ladezustand */}
-      {loading && (
+      {loading ? (
         <div className={styles.loading}>
           <div className={styles.spinner} />
         </div>
-      )}
-
-      {/* Beitrags-Liste */}
-      {!loading && (
+      ) : (
         <div className={styles.grid}>
           {filtered.length === 0 ? (
             <div className={styles.empty}>
@@ -112,7 +132,13 @@ useEffect(() => {
             </div>
           ) : (
             filtered.map((post) => (
-              <PostCard key={post.id} post={post} />
+              <PostCard
+                key={post.id}
+                post={post}
+                currentUser={user}
+                onDelete={handleDelete}
+                onEdit={handleEdit}
+              />
             ))
           )}
         </div>
@@ -121,11 +147,13 @@ useEffect(() => {
       {/* Formular-Modal */}
       {showForm && (
         <PostForm
-          onClose={() => setShowForm(false)}
+          onClose={handleCloseForm}
           onCreated={(newPost) => {
             setPosts((prev) => [newPost, ...prev]);
             setShowForm(false);
           }}
+          onUpdated={handleUpdated}
+          editPost={editPost}
         />
       )}
 
@@ -134,8 +162,20 @@ useEffect(() => {
 }
 
 /* ── Post-Karte ── */
-function PostCard({ post }) {
+function PostCard({ post, currentUser, onDelete, onEdit }) {
   const kategorieLabel = KATEGORIEN.find((k) => k.id === post.category)?.label ?? post.category;
+
+  const canModify = currentUser && (currentUser.id === post.author?.id || currentUser.role === 'vorstand');
+
+  const handleDelete = async () => {
+    if (!window.confirm('Beitrag wirklich löschen?')) return;
+    try {
+      await deletePost(post.id);
+      onDelete(post.id);
+    } catch {
+      alert('Fehler beim Löschen')
+    }
+  };
 
   return (
     <article className={styles.card}>
@@ -153,17 +193,39 @@ function PostCard({ post }) {
         <span className={styles.cardAuthor}>
           {post.author?.first_name} {post.author?.last_name}
         </span>
+
+        {/* Aktions-Button - nur für Autor oder Vorstand */}
+        {canModify && (
+          <div className={styles.cardActions}>
+            <button
+              className={styles.actionBtn}
+              onClick={() => onEdit(post)}
+              title="Bearbeiten"
+            >
+              <Pencil size={15} />
+            </button>
+            <button
+              className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
+              onClick={handleDelete}
+              title="Löschen"
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );
 }
 
 /* ── Neuer Beitrag Formular ── */
-function PostForm({ onClose, onCreated }) {
+function PostForm({ onClose, onCreated, onUpdated, editPost = null }) {
+  const isEdit = editPost !== null;
+
   const [formData, setFormData] = useState({
-    title: '',
-    body: '',
-    category: 'verschenken',
+    title: editPost?.title       ?? '',
+    body: editPost?.body         ?? '',
+    category: editPost?.category ?? 'verschenken',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
@@ -183,10 +245,18 @@ function PostForm({ onClose, onCreated }) {
     try {
       setLoading(true);
       setError('');
-      const newPost = await createPost(formData);
-      onCreated(newPost);
+
+      if (isEdit) {
+        // PUT /api/posts/{id}
+        const updated = await updatePost(editPost.id, formData);
+        onUpdated(updated);
+      } else {
+        // POST /api/posts
+        const newPost = await createPost(formData);
+        onCreated(newPost);
+      }
     } catch (err) {
-      setError(err.message || 'Fehler beim Erstellen des Beitrags.');
+      setError(err.message || 'Fehler beim Speichern.');
     } finally {
       setLoading(false);
     }
@@ -195,7 +265,9 @@ function PostForm({ onClose, onCreated }) {
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <h2 className={styles.modalTitle}>Neuer Beitrag</h2>
+        <h2 className={styles.modalTitle}>
+          {isEdit ? 'Beitrag bearbeiten' : 'Neuer Beitrag'}
+        </h2>
 
         <form onSubmit={handleSubmit} className={styles.form}>
 
@@ -252,7 +324,10 @@ function PostForm({ onClose, onCreated }) {
               className="btn btn--primary"
               disabled={loading}
             >
-              {loading ? 'Wird gespeichert...' : 'Veröffentlichen'}
+              {loading 
+                ? 'Wird gespeichert...' 
+                : isEdit ? 'Speichern' : 'Veröffentlichen'
+              }
             </button>
           </div>
 

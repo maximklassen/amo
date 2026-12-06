@@ -139,6 +139,38 @@
   justify-content: space-between;
 }
 
+/* Aktions-Buttons auf der Karte */
+.cardActions {
+  display: flex;
+  gap: 6px;
+}
+
+.actionBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.actionBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: rgba(45, 106, 79, 0.06);
+}
+
+.actionBtnDelete:hover {
+  border-color: var(--color-error);
+  color: var(--color-error);
+  background: rgba(220, 38, 38, 0.06);
+}
+
 /* Kategorie-Badge */
 .badge {
   padding: 3px 10px;

@@ -112,4 +112,34 @@ final class PostController
 
         return ['ok' => true];
     }
+
+    /**
+ * PUT /api/posts/{id}
+ */
+public function update(Request $request): array
+{
+    $user = $this->auth->user()
+        ?? throw HttpException::unauthorized();
+
+    $id   = (int) $request->param('id');
+    $post = $this->posts->find($id)
+        ?? throw HttpException::notFound('Beitrag nicht gefunden');
+
+    if ($post['author']['id'] !== $user['id'] && $user['role'] !== 'vorstand') {
+        throw HttpException::forbidden();
+    }
+
+    $data = $this->validator->validated($request->body(), [
+        'title'    => ['required', 'string', 'max:150'],
+        'body'     => ['required', 'string'],
+        'category' => ['required', 'string', 'in:' . implode(',', PostRepository::CATEGORIES)],
+    ]);
+
+    return $this->posts->update(
+        id:       $id,
+        title:    (string) $data['title'],
+        body:     (string) $data['body'],
+        category: (string) $data['category'],
+    );
+}
 }

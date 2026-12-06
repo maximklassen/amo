@@ -124,4 +124,20 @@ final class PostRepository
     {
         $this->db->delete('posts', ['id' => $id]);
     }
+
+    /**
+ * Beitrag aktualisieren.
+ *
+ * @return array<string, mixed>
+ */
+public function update(int $id, string $title, string $body, string $category): array
+{
+    $this->db->update('posts', [
+        'title'    => $title,
+        'body'     => $body,
+        'category' => $category,
+    ], ['id' => $id]);
+
+    return $this->find($id);
+}
 }
