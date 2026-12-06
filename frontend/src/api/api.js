@@ -15,12 +15,9 @@ export class ApiError extends Error{
 
 
 async function request(endpoint, {body, headers, ...rest} = {}) {
-
-console.log('BASE_URL:', BASE_URL);
-console.log('endpoint:', endpoint);
-console.log('FULL URL:', `${BASE_URL}${endpoint}`);
-
+    
     const response = await fetch(`${BASE_URL}${endpoint}`, {
+
         ...rest,
         headers: {
             'Content-Type': 'application/json',
@@ -30,6 +27,13 @@ console.log('FULL URL:', `${BASE_URL}${endpoint}`);
         credentials: 'include',
         body: body ? JSON.stringify(body) : undefined,
     });
+
+    // Session abgelaufen oder nicht autorisiert
+    if (response.status === 401) {
+        sessionStorage.removeItem('csrf');
+        window.location.href = '/login';
+        return;
+    }
 
     let data;
     try {
