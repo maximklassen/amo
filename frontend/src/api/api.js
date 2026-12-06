@@ -187,3 +187,4 @@ export const getPosts = (params) => get('posts' + query(params));
 export const getPost = (id) => get(`posts/${id}`);
 export const createPost = (postData) => post('posts', postData);
 export const deletePost = (id) => del(`posts/${id}`);
+export const updatePost = (id, postData) => put(`posts/${id}`, postData);
