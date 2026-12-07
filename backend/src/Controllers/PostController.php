@@ -9,22 +9,31 @@ use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repositories\PostRepository;
+use App\Support\Logger;
 use App\Support\Validator;
 
 /**
- * Schwarzes Brett — Beiträge lesen und erstellen.
+ * Schwarzes Brett (Pinnwand) — Beiträge lesen, erstellen, bearbeiten und löschen.
  *
- * GET  /api/posts?category=verschenken  → Liste aller sichtbaren Beiträge
- * POST /api/posts                       → Neuen Beitrag erstellen (nur angemeldet)
- * GET  /api/posts/{id}                  → Einzelnen Beitrag lesen
- * DELETE /api/posts/{id}                → Beitrag löschen (eigener oder Vorstand)
+ * GET    /api/posts?category=verschenken  → Liste aller sichtbaren Beiträge (öffentlich)
+ * GET    /api/posts/{id}                  → Einzelnen Beitrag lesen (öffentlich)
+ * POST   /api/posts                       → Neuen Beitrag erstellen (Pächter und Vorstand)
+ * PUT    /api/posts/{id}                  → Beitrag bearbeiten (Autor oder Vorstand)
+ * DELETE /api/posts/{id}                  → Beitrag löschen (Autor oder Vorstand)
+ *
+ * Moderation: Der Vorstand darf jeden Beitrag löschen. Löscht er einen fremden Beitrag, bekommt der
+ * Autor eine Benachrichtigung (optional mit Begründung), und der Vorgang wird im Log festgehalten.
  */
 final class PostController
 {
+    /** Höchstlänge der optionalen Begründung beim Löschen durch den Vorstand */
+    private const REASON_MAX_LENGTH = 500;
+
     public function __construct(
         private readonly PostRepository $posts,
         private readonly Auth $auth,
         private readonly Validator $validator,
+        private readonly Logger $logger,
     ) {
     }
 
@@ -53,32 +62,23 @@ final class PostController
      */
     public function show(Request $request): array
     {
-        $id = (int) $request->param('id');
-
-        return $this->posts->find($id)
-            ?? throw HttpException::notFound('Beitrag nicht gefunden');
+        return $this->findOrFail((int) $request->param('id'));
     }
 
     /**
      * POST /api/posts
-     *
-     * @return Response 201 Created
+     * Body: { "title": "…", "body": "…", "category": "verschenken" }
      */
     public function store(Request $request): Response
     {
-        $user = $this->auth->user()
-            ?? throw HttpException::unauthorized();
+        $user = $this->currentUser();
 
         // Bewerber dürfen keine Beiträge erstellen
         if ($user['role'] === 'bewerber') {
             throw HttpException::forbidden();
         }
 
-        $data = $this->validator->validated($request->body(), [
-            'title'    => ['required', 'string', 'max:150'],
-            'body'     => ['required', 'string'],
-            'category' => ['required', 'string', 'in:' . implode(',', PostRepository::CATEGORIES)],
-        ]);
+        $data = $this->validator->validated($request->body(), self::postRules());
 
         $post = $this->posts->create(
             userId:   $user['id'],
@@ -91,55 +91,105 @@ final class PostController
     }
 
     /**
-     * DELETE /api/posts/{id}
-     * Eigene Beiträge darf jeder löschen; Vorstand darf alle löschen.
+     * PUT /api/posts/{id}
+     * Body wie bei POST. Erlaubt für den Autor und den Vorstand.
+     *
+     * @return array<string, mixed> der aktualisierte Beitrag
      */
-    public function destroy(Request $request): array
+    public function update(Request $request): array
     {
-        $user = $this->auth->user()
-            ?? throw HttpException::unauthorized();
+        $user = $this->currentUser();
+        $post = $this->findOrFail((int) $request->param('id'));
 
-        $id   = (int) $request->param('id');
-        $post = $this->posts->find($id)
-            ?? throw HttpException::notFound('Beitrag nicht gefunden');
+        $this->assertCanModify($post, $user);
 
-        // Nur eigene Beiträge oder Vorstand
-        if ($post['author']['id'] !== $user['id'] && $user['role'] !== 'vorstand') {
-            throw HttpException::forbidden();
-        }
+        $data = $this->validator->validated($request->body(), self::postRules());
 
-        $this->posts->delete($id);
-
-        return ['ok' => true];
+        return $this->posts->update(
+            id:       (int) $post['id'],
+            title:    (string) $data['title'],
+            body:     (string) $data['body'],
+            category: (string) $data['category'],
+        );
     }
 
     /**
- * PUT /api/posts/{id}
- */
-public function update(Request $request): array
-{
-    $user = $this->auth->user()
-        ?? throw HttpException::unauthorized();
+     * DELETE /api/posts/{id}
+     * Optionaler Body (nur relevant, wenn der Vorstand einen fremden Beitrag löscht): { "reason": "…" }
+     *
+     * @return array{ok: true, moderated: bool} moderated = vom Vorstand entfernter fremder Beitrag
+     */
+    public function destroy(Request $request): array
+    {
+        $user = $this->currentUser();
+        $post = $this->findOrFail((int) $request->param('id'));
 
-    $id   = (int) $request->param('id');
-    $post = $this->posts->find($id)
-        ?? throw HttpException::notFound('Beitrag nicht gefunden');
+        $this->assertCanModify($post, $user);
 
-    if ($post['author']['id'] !== $user['id'] && $user['role'] !== 'vorstand') {
-        throw HttpException::forbidden();
+        $authorId  = (int) $post['author']['id'];
+        $moderated = $authorId !== $user['id'];
+
+        if (!$moderated) {
+            $this->posts->delete((int) $post['id']);
+
+            return ['ok' => true, 'moderated' => false];
+        }
+
+        // Ab hier: der Vorstand entfernt den Beitrag eines anderen Mitglieds
+        $data = $this->validator->validated($request->body(), [
+            'reason' => ['string', 'max:' . self::REASON_MAX_LENGTH],
+        ]);
+        $reason = $data['reason'] === null ? null : (string) $data['reason'];
+
+        $this->posts->deleteAndNotifyAuthor($post, $reason);
+
+        $this->logger->info('Pinnwand-Beitrag durch Vorstand entfernt', [
+            'post_id'      => (int) $post['id'],
+            'author_id'    => $authorId,
+            'moderator_id' => $user['id'],
+        ]);
+
+        return ['ok' => true, 'moderated' => true];
     }
 
-    $data = $this->validator->validated($request->body(), [
-        'title'    => ['required', 'string', 'max:150'],
-        'body'     => ['required', 'string'],
-        'category' => ['required', 'string', 'in:' . implode(',', PostRepository::CATEGORIES)],
-    ]);
+    /**
+     * Angemeldeter Benutzer (die Route ist durch AuthMiddleware geschützt; die Prüfung hier ist eine Absicherung).
+     *
+     * @return array<string, mixed>
+     */
+    private function currentUser(): array
+    {
+        return $this->auth->user() ?? throw HttpException::unauthorized();
+    }
 
-    return $this->posts->update(
-        id:       $id,
-        title:    (string) $data['title'],
-        body:     (string) $data['body'],
-        category: (string) $data['category'],
-    );
-}
+    /** @return array<string, mixed> */
+    private function findOrFail(int $id): array
+    {
+        return $this->posts->find($id) ?? throw HttpException::notFound('Beitrag nicht gefunden');
+    }
+
+    /**
+     * Nur der Autor oder der Vorstand darf einen Beitrag ändern oder löschen (sonst 403).
+     *
+     * @param array<string, mixed> $post
+     * @param array<string, mixed> $user
+     */
+    private function assertCanModify(array $post, array $user): void
+    {
+        $isAuthor = (int) $post['author']['id'] === (int) $user['id'];
+
+        if (!$isAuthor && $user['role'] !== 'vorstand') {
+            throw HttpException::forbidden();
+        }
+    }
+
+    /** @return array<string, list<string>> Regeln für Erstellen und Bearbeiten */
+    private static function postRules(): array
+    {
+        return [
+            'title'    => ['required', 'string', 'max:150'],
+            'body'     => ['required', 'string'],
+            'category' => ['required', 'string', 'in:' . implode(',', PostRepository::CATEGORIES)],
+        ];
+    }
 }

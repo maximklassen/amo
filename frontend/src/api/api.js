@@ -63,7 +63,7 @@ function query(params = {}) {
 const get = (path) => request(path, {method: 'GET'});
 const post = (path, body) => request(path, {method: 'POST', body});
 const put = (path, body) => request(path, {method: 'PUT', body});
-const del = (path) => request(path, {method: 'DELETE'});
+const del = (path, body) => request(path, {method: 'DELETE', body});
 
 
 //Auth
@@ -190,5 +190,7 @@ export const removeEquipment = (id) => del(`geraete/${id}`);
 export const getPosts = (params) => get('posts' + query(params));
 export const getPost = (id) => get(`posts/${id}`);
 export const createPost = (postData) => post('posts', postData);
-export const deletePost = (id) => del(`posts/${id}`);
+// reason (optional): Begründung, wenn der Vorstand einen fremden Beitrag entfernt; der Autor wird benachrichtigt.
+// → { ok: true, moderated: bool }
+export const deletePost = (id, reason) => del(`posts/${id}`, reason ? { reason } : undefined);
 export const updatePost = (id, postData) => put(`posts/${id}`, postData);

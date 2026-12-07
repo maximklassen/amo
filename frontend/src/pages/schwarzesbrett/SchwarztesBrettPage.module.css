@@ -378,3 +378,25 @@
     flex-direction: column;
   }
 }
+/* --- Lösch-Dialog --- */
+.dialogText {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* Roter Bestätigungs-Button (Löschen); doppelte Klasse, damit er .btn--primary aus main.css überschreibt */
+.dangerBtn.dangerBtn {
+  background: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.dangerBtn.dangerBtn:hover:not(:disabled) {
+  background: var(--color-error);
+  filter: brightness(0.92);
+}

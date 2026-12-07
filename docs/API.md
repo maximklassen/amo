@@ -505,6 +505,33 @@ Fehler: `400` · `403` · `409` `nothing_to_bill` (nichts bereit; bei `parcel_id
 
 ---
 
+## 9. Schwarzes Brett (Pinnwand)
+
+Beitrag in allen Antworten:
+```json
+{ "id": 1, "title": "Tomaten abzugeben", "body": "Zehn Pflanzen", "category": "verschenken",
+  "created_at": "2026-12-01 10:00:00", "author": { "id": 3, "first_name": "Anna", "last_name": "Schulz" } }
+```
+Kategorien: `tausch` · `verschenken` · `suche` · `sonstiges`
+
+### GET `/api/posts` · GET `/api/posts/{id}`
+Zugriff: öffentlich. Optional `?category=suche`. → `200` Liste (neueste zuerst) bzw. ein Beitrag · Fehler: `400` unbekannte Kategorie · `404`
+
+### POST `/api/posts`
+Zugriff: `paechter`, `vorstand` (Bewerber → `403`). Body `{ "title": "…", "body": "…", "category": "tausch" }` (Titel max. 150 Zeichen).
+→ `201` Beitrag · Fehler: `400` · `401` · `403`
+
+### PUT `/api/posts/{id}`
+Zugriff: Autor oder `vorstand`. Body wie bei POST. → `200` Beitrag · Fehler: `400` · `401` · `403` fremder Beitrag · `404`
+
+### DELETE `/api/posts/{id}`
+Zugriff: Autor oder `vorstand` (Moderation). Optionaler Body `{ "reason": "…" }` (max. 500 Zeichen, nur bei Moderation verwendet).
+Löscht der Vorstand einen **fremden** Beitrag, bekommt der Autor in derselben Transaktion eine Benachrichtigung
+(`type = 'hinweis'`, Titel „Beitrag entfernt: …“, Begründung im Text, Link `/schwarzes-brett`); der Vorgang wird im Log protokolliert.
+→ `200` `{ "ok": true, "moderated": true|false }` · Fehler: `400` Begründung zu lang · `401` · `403` fremder Beitrag (kein Vorstand) · `404`
+
+---
+
 ## Übersicht
 
 | Methode | URL | Zugriff |
@@ -543,3 +570,8 @@ Fehler: `400` · `403` · `409` `nothing_to_bill` (nichts bereit; bei `parcel_id
 | PUT | /api/admin/users/{id}/role | vorstand |
 | POST | /api/admin/users/{id}/block | vorstand |
 | POST | /api/admin/users/{id}/unblock | vorstand |
+| GET | /api/posts | öffentlich |
+| GET | /api/posts/{id} | öffentlich |
+| POST | /api/posts | pächter, vorstand |
+| PUT | /api/posts/{id} | autor, vorstand |
+| DELETE | /api/posts/{id} | autor, vorstand (Moderation mit Benachrichtigung) |

@@ -7,11 +7,32 @@ namespace App\Repositories;
 use App\Database\Connection;
 
 /**
- * Datenbankzugriffe für die Pinnwand-Beiträge (posts).
+ * Datenbankzugriffe für die Pinnwand-Beiträge (Tabelle posts).
+ *
+ * Beiträge werden immer mit Autor geliefert:
+ *   { id, title, body, category, created_at, author: { id, first_name, last_name } }
  */
 final class PostRepository
 {
+    /** Erlaubte Kategorien (gleiche Werte wie die ENUM-Spalte posts.category) */
     public const CATEGORIES = ['tausch', 'verschenken', 'suche', 'sonstiges'];
+
+    /** Gemeinsamer SELECT-Teil für Liste und Einzelansicht (nur sichtbare Beiträge) */
+    private const SELECT = '
+        SELECT
+            p.id,
+            p.title,
+            p.body,
+            p.category,
+            p.created_at,
+            u.id AS author_id,
+            ud.first_name,
+            ud.last_name
+        FROM posts p
+        JOIN users      u  ON u.id       = p.user_id
+        JOIN users_data ud ON ud.user_id = u.id
+        WHERE p.is_visible = TRUE
+    ';
 
     public function __construct(
         private readonly Connection $db,
@@ -19,48 +40,23 @@ final class PostRepository
     }
 
     /**
-     * Alle sichtbaren Beiträge, optional nach Kategorie gefiltert.
+     * Alle sichtbaren Beiträge, neueste zuerst, optional nach Kategorie gefiltert.
      *
      * @return list<array<string, mixed>>
      */
     public function all(?string $category): array
     {
-        $sql = '
-            SELECT
-                p.id,
-                p.title,
-                p.body,
-                p.category,
-                p.created_at,
-                u.id        AS author_id,
-                ud.first_name,
-                ud.last_name
-            FROM posts p
-            JOIN users      u  ON u.id       = p.user_id
-            JOIN users_data ud ON ud.user_id = u.id
-            WHERE p.is_visible = TRUE
-        ';
-
+        $sql = self::SELECT;
         $params = [];
 
         if ($category !== null) {
-            $sql     .= ' AND p.category = :category';
+            $sql .= ' AND p.category = :category';
             $params['category'] = $category;
         }
 
-        $sql .= ' ORDER BY p.created_at DESC';
+        $sql .= ' ORDER BY p.created_at DESC, p.id DESC';
 
-        $rows = $this->db->select($sql, $params);
-
-        return array_map(static function (array $row): array {
-            $row['author'] = [
-                'id'         => $row['author_id'],
-                'first_name' => $row['first_name'],
-                'last_name'  => $row['last_name'],
-            ];
-            unset($row['author_id'], $row['first_name'], $row['last_name']);
-            return $row;
-        }, $rows);
+        return array_map(self::withAuthor(...), $this->db->select($sql, $params));
     }
 
     /**
@@ -70,40 +66,15 @@ final class PostRepository
      */
     public function find(int $id): ?array
     {
-        $row = $this->db->first('
-            SELECT
-                p.id,
-                p.title,
-                p.body,
-                p.category,
-                p.created_at,
-                u.id        AS author_id,
-                ud.first_name,
-                ud.last_name
-            FROM posts p
-            JOIN users      u  ON u.id       = p.user_id
-            JOIN users_data ud ON ud.user_id = u.id
-            WHERE p.id = :id AND p.is_visible = TRUE
-        ', ['id' => $id]);
+        $row = $this->db->first(self::SELECT . ' AND p.id = :id', ['id' => $id]);
 
-        if ($row === null) {
-            return null;
-        }
-
-        $row['author'] = [
-            'id'         => $row['author_id'],
-            'first_name' => $row['first_name'],
-            'last_name'  => $row['last_name'],
-        ];
-        unset($row['author_id'], $row['first_name'], $row['last_name']);
-
-        return $row;
+        return $row === null ? null : self::withAuthor($row);
     }
 
     /**
      * Neuen Beitrag erstellen.
      *
-     * @return array<string, mixed>
+     * @return array<string, mixed> der neue Beitrag
      */
     public function create(int $userId, string $title, string $body, string $category): array
     {
@@ -114,30 +85,74 @@ final class PostRepository
             'category' => $category,
         ]);
 
-        return $this->find((int) $id);
+        return $this->find((int) $id) ?? throw new \LogicException('Neu angelegter Beitrag nicht gefunden');
     }
 
     /**
-     * Beitrag löschen.
+     * Beitrag aktualisieren (Titel, Text, Kategorie).
+     *
+     * @return array<string, mixed> der aktualisierte Beitrag
      */
+    public function update(int $id, string $title, string $body, string $category): array
+    {
+        $this->db->update('posts', [
+            'title'    => $title,
+            'body'     => $body,
+            'category' => $category,
+        ], ['id' => $id]);
+
+        return $this->find($id) ?? throw new \LogicException('Aktualisierter Beitrag nicht gefunden');
+    }
+
+    /** Beitrag endgültig löschen. */
     public function delete(int $id): void
     {
         $this->db->delete('posts', ['id' => $id]);
     }
 
     /**
- * Beitrag aktualisieren.
- *
- * @return array<string, mixed>
- */
-public function update(int $id, string $title, string $body, string $category): array
-{
-    $this->db->update('posts', [
-        'title'    => $title,
-        'body'     => $body,
-        'category' => $category,
-    ], ['id' => $id]);
+     * Moderation durch den Vorstand: Beitrag löschen und den Autor benachrichtigen (beides oder nichts).
+     *
+     * @param array<string, mixed> $post   Beitrag wie von find() geliefert
+     * @param string|null          $reason optionale Begründung, erscheint im Text der Benachrichtigung
+     */
+    public function deleteAndNotifyAuthor(array $post, ?string $reason): void
+    {
+        $this->db->transaction(function () use ($post, $reason): void {
+            $this->delete((int) $post['id']);
 
-    return $this->find($id);
-}
+            $body = 'Dein Beitrag wurde vom Vorstand von der Pinnwand entfernt.';
+            if ($reason !== null) {
+                $body .= ' Begründung: ' . $reason;
+            }
+
+            $this->db->insert('notifications', [
+                'user_id' => (int) $post['author']['id'],
+                'type'    => 'hinweis',
+                // Titel ist in der Tabelle auf 150 Zeichen begrenzt
+                'title'   => mb_substr('Beitrag entfernt: ' . $post['title'], 0, 150),
+                'body'    => $body,
+                'link'    => '/schwarzes-brett',
+            ]);
+        });
+    }
+
+    /**
+     * Fasst die Autorspalten zu einem Objekt "author" zusammen.
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function withAuthor(array $row): array
+    {
+        $row['id'] = (int) $row['id'];
+        $row['author'] = [
+            'id'         => (int) $row['author_id'],
+            'first_name' => $row['first_name'],
+            'last_name'  => $row['last_name'],
+        ];
+        unset($row['author_id'], $row['first_name'], $row['last_name']);
+
+        return $row;
+    }
 }
