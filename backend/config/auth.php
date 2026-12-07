@@ -16,6 +16,8 @@ return [
     'max_failed_per_email' => 5,
     'max_failed_per_ip'    => 20,
     'lockout_minutes'      => 15,
+    // Registrierung: so viele neue Konten je IP und Stunde (danach 429)
+    'max_registrations_per_ip' => 10,
     // Passwortwechsel: so viele falsche "alte Passwörter" pro Benutzer innerhalb von lockout_minutes (danach 429)
     'max_failed_password_changes' => 5,
 

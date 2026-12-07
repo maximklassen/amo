@@ -73,7 +73,7 @@ Zugriff: öffentlich. Neuer Benutzer bekommt **immer** die Rolle `bewerber` und 
 ```
 `phone`, `street`, `city`, `zip` optional. Passwort: mind. 8 Zeichen, Groß- und Kleinbuchstabe, Ziffer, Sonderzeichen, max. 72 Byte.
 → `201` `{ "user": { ... }, "csrf_token": "..." }`
-Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort zu schwach / PLZ nicht 5 Ziffern · `409` E-Mail existiert
+Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort zu schwach / PLZ nicht 5 Ziffern · `409` E-Mail existiert · `429` mehr als 10 Registrierungen je IP und Stunde
 
 ### POST `/api/auth/login`
 Zugriff: öffentlich
@@ -337,11 +337,13 @@ Beitrag in allen Antworten:
 ```
 Kategorien: `tausch` · `verschenken` · `suche` · `sonstiges`
 
+Alle Routen: nur `paechter` und `vorstand` (Gast `401`, Bewerber `403`) – Beiträge enthalten Namen von Mitgliedern.
+
 ### GET `/api/posts` · GET `/api/posts/{id}`
-Zugriff: öffentlich. Optional `?category=suche`. → `200` Liste (neueste zuerst) bzw. ein Beitrag · Fehler: `400` unbekannte Kategorie · `404`
+Zugriff: `paechter`, `vorstand`. Optional `?category=suche`. → `200` Liste (neueste zuerst) bzw. ein Beitrag · Fehler: `400` unbekannte Kategorie · `404`
 
 ### POST `/api/posts`
-Zugriff: `paechter`, `vorstand` (Bewerber → `403`). Body `{ "title": "…", "body": "…", "category": "tausch" }` (Titel max. 150 Zeichen).
+Zugriff: `paechter`, `vorstand` (Bewerber → `403`). Body `{ "title": "…", "body": "…", "category": "tausch" }` (Titel max. 150, Text max. 5000 Zeichen).
 → `201` Beitrag · Fehler: `400` · `401` · `403`
 
 ### PUT `/api/posts/{id}`
@@ -365,7 +367,7 @@ Eingebaute Zähler der Parzellen mit laufendem Pachtvertrag, mit allen Ständen 
 
 ### POST `/api/mein-garten/zaehler/{id}/readings`
 Body `{ "value": 830.2 }`. Ein Stand pro Zähler und Tag (erneute Eingabe am selben Tag überschreibt).
-→ `201` der Zähler wie oben · Fehler: `400` kein/negativer Wert oder kleiner als der letzte Stand vor heute · `404` fremder oder unbekannter Zähler
+→ `201` der Zähler wie oben · Fehler: `400` kein Zahlenwert, negativ, größer als 99 999 999,99 oder kleiner als der letzte Stand vor heute · `404` fremder oder unbekannter Zähler
 
 ### GET `/api/mein-garten/rechnungen` · GET `/api/mein-garten/rechnungen/{id}`
 Eigene Rechnungen mit Positionen, Summe und Bankverbindung des Vereins (`payment`). Fremde Rechnungen → `404`.
@@ -457,8 +459,8 @@ Gerät: `{ "id": 1, "name": "Rasenmäher", "description": "…", "bookings": [ {
 | GET | /api/admin/invoices/{id}/pdf | vorstand |
 | GET | /api/admin/billing | vorstand |
 | POST | /api/admin/billing | vorstand |
-| GET | /api/posts | öffentlich |
-| GET | /api/posts/{id} | öffentlich |
+| GET | /api/posts | pächter, vorstand |
+| GET | /api/posts/{id} | pächter, vorstand |
 | POST | /api/posts | pächter, vorstand |
 | PUT | /api/posts/{id} | autor, vorstand |
 | DELETE | /api/posts/{id} | autor, vorstand (Moderation mit Benachrichtigung) |

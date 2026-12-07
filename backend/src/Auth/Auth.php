@@ -31,6 +31,12 @@ final class Auth
     /** Steht bei diesen Einträgen in der Spalte ip (dort gibt es keine IP, nur die Art des Versuchs) */
     private const PASSWORD_CHANGE_SCOPE = 'pw-change';
 
+    /** Schlüssel in login_attempts für Registrierungen je IP ("register:<ip>") */
+    private const REGISTER_KEY = 'register:';
+    private const REGISTER_SCOPE = 'register';
+    /** Zeitfenster für die Begrenzung der Registrierungen (Sekunden) */
+    private const REGISTER_WINDOW = 3600;
+
     /**
      * bcrypt-Hash eines zufälligen Textes. Wird bei unbekannter E-Mail geprüft, damit die Antwortzeit
      * nicht verrät, ob es das Konto gibt.
@@ -54,12 +60,25 @@ final class Auth
     /**
      * Legt Konto und persönliche Daten an (immer mit Rolle "bewerber") und meldet den Benutzer an.
      *
+     * Pro IP sind höchstens auth.max_registrations_per_ip Konten pro Stunde möglich (gegen massenhaft angelegte Konten).
+     *
      * @param array<string, mixed> $data geprüfte Eingaben: email, password, first_name, last_name, phone, street, city, zip
+     * @param string               $ip   IP des Clients; leer = keine Begrenzung (z. B. Skripte, Tests)
      * @return array<string, mixed> der angemeldete Benutzer
+     * @throws HttpException 409 E-Mail vergeben, 429 zu viele Registrierungen von dieser IP
      */
-    public function register(array $data): array
+    public function register(array $data, string $ip = ''): array
     {
         $email = (string) $data['email'];
+
+        if ($ip !== '') {
+            $since = date('Y-m-d H:i:s', time() - self::REGISTER_WINDOW);
+            $count = $this->attempts->countByEmail(self::REGISTER_KEY . $ip, $since);
+
+            if ($count >= (int) $this->config->get('auth.max_registrations_per_ip', 10)) {
+                throw HttpException::tooManyRequests(self::REGISTER_WINDOW);
+            }
+        }
 
         if ($this->users->emailExists($email)) {
             throw $this->emailTaken();
@@ -84,6 +103,10 @@ final class Auth
             }
 
             throw $e;
+        }
+
+        if ($ip !== '') {
+            $this->attempts->record(self::REGISTER_KEY . $ip, self::REGISTER_SCOPE, date('Y-m-d H:i:s'));
         }
 
         $this->startSession($id);

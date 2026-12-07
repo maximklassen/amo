@@ -47,7 +47,8 @@ final class MetersTest extends ApiTestCase
 
     public function testInvalidValueReturns400(): void
     {
-        foreach (['abc', -5, null] as $value) {
+        // '1e400' ist numerisch, aber unendlich; 1e9 passt nicht in DECIMAL(10, 2)
+        foreach (['abc', -5, null, '1e400', 1e9] as $value) {
             [$status, $body] = $this->call('POST', '/api/mein-garten/zaehler/10/readings', ['value' => $value], $this->token);
 
             self::assertSame(400, $status, var_export($value, true));

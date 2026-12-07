@@ -15,6 +15,9 @@ use App\Http\Response;
  */
 final class MetersController
 {
+    /** Größter speicherbarer Stand (Spalte meter_readings.value ist DECIMAL(10, 2)) */
+    private const MAX_VALUE = 99999999.99;
+
     public function __construct(private readonly Connection $db)
     {
     }
@@ -35,7 +38,8 @@ final class MetersController
         $userId = $request->attribute('user')['id'];
         $value = $request->body()['value'] ?? null;
 
-        if (!is_numeric($value) || $value < 0) {
+        // is_numeric lässt auch "1e400" (= INF) zu; ohne Obergrenze endete das als Datenbankfehler (500)
+        if (!is_numeric($value) || !is_finite((float) $value) || $value < 0 || $value > self::MAX_VALUE) {
             throw HttpException::validation(['value' => 'Ungültiger Wert'], 'Ungültiger Wert');
         }
 

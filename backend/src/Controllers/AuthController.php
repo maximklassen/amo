@@ -54,7 +54,7 @@ final class AuthController
             'zip'        => ['string', 'zip'],
         ]);
 
-        $user = $this->auth->register($data);
+        $user = $this->auth->register($data, $request->ip);
 
         return Response::success(['user' => $user, 'csrf_token' => $this->csrf->token()], 201, 'Registriert');
     }
