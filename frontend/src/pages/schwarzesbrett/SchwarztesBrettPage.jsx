@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Leaf, Gift, ArrowLeftRight, Search, Megaphone, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Leaf, Gift, ArrowLeftRight, Search, Megaphone, Plus, Pencil, Trash2, ShieldAlert } from 'lucide-react';
 import { getPosts, createPost, deletePost, updatePost } from '@/api/api.js';
 import { useAuth } from '@/hooks/useAuth.js';
 import styles from './SchwarztesBrettPage.module.css';
@@ -23,6 +23,7 @@ export default function SchwarztesBrettPage() {
   const [search, setSearch]         = useState('');
   const [showForm, setShowForm]     = useState(false);
   const [editPost, setEditPost]     = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // Beitrag, dessen Löschen gerade bestätigt wird
 
 
   
@@ -45,8 +46,10 @@ useEffect(() => {
     p.body.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleDelete = (id) => {
+  // Nach erfolgreichem Löschen (Dialog) den Beitrag aus der Liste entfernen
+  const handleDeleted = (id) => {
     setPosts((prev) => prev.filter((p) => p.id !== id));
+    setDeleteTarget(null);
   };
 
   const handleEdit = (post) => {
@@ -78,7 +81,7 @@ useEffect(() => {
             Tauschen, suchen und ankündigen in Ihrer Gartengemeinschaft.
           </p>
         </div>
-        {user?.rolle !== 'bewerber' && (
+        {user && user.role !== 'bewerber' && (
           <button
             className={`btn btn--primary ${styles.addBtn}`}
             onClick={() => {setEditPost(null), setShowForm(true)}}
@@ -136,7 +139,7 @@ useEffect(() => {
                 key={post.id}
                 post={post}
                 currentUser={user}
-                onDelete={handleDelete}
+                onDelete={setDeleteTarget}
                 onEdit={handleEdit}
               />
             ))
@@ -157,6 +160,16 @@ useEffect(() => {
         />
       )}
 
+      {/* Lösch-Dialog (Autor: einfache Bestätigung, Vorstand bei fremden Beiträgen: mit Begründung) */}
+      {deleteTarget && (
+        <DeletePostDialog
+          post={deleteTarget}
+          isModeration={deleteTarget.author?.id !== user?.id}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={handleDeleted}
+        />
+      )}
+
     </div>
   );
 }
@@ -165,17 +178,12 @@ useEffect(() => {
 function PostCard({ post, currentUser, onDelete, onEdit }) {
   const kategorieLabel = KATEGORIEN.find((k) => k.id === post.category)?.label ?? post.category;
 
-  const canModify = currentUser && (currentUser.id === post.author?.id || currentUser.role === 'vorstand');
-
-  const handleDelete = async () => {
-    if (!window.confirm('Beitrag wirklich löschen?')) return;
-    try {
-      await deletePost(post.id);
-      onDelete(post.id);
-    } catch {
-      alert('Fehler beim Löschen')
-    }
-  };
+  const isAuthor  = currentUser?.id === post.author?.id;
+  const isVorstand = currentUser?.role === 'vorstand';
+  // Bearbeiten/Löschen: Autor oder Vorstand (der Server prüft dasselbe noch einmal)
+  const canModify = Boolean(currentUser) && (isAuthor || isVorstand);
+  // Vorstand löscht einen fremden Beitrag = Moderation (Autor wird benachrichtigt)
+  const isModeration = isVorstand && !isAuthor;
 
   return (
     <article className={styles.card}>
@@ -201,15 +209,17 @@ function PostCard({ post, currentUser, onDelete, onEdit }) {
               className={styles.actionBtn}
               onClick={() => onEdit(post)}
               title="Bearbeiten"
+              aria-label="Beitrag bearbeiten"
             >
               <Pencil size={15} />
             </button>
             <button
               className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
-              onClick={handleDelete}
-              title="Löschen"
+              onClick={() => onDelete(post)}
+              title={isModeration ? 'Als Vorstand entfernen' : 'Löschen'}
+              aria-label={isModeration ? 'Beitrag als Vorstand entfernen' : 'Beitrag löschen'}
             >
-              <Trash2 size={15} />
+              {isModeration ? <ShieldAlert size={15} /> : <Trash2 size={15} />}
             </button>
           </div>
         )}
@@ -332,6 +342,98 @@ function PostForm({ onClose, onCreated, onUpdated, editPost = null }) {
           </div>
 
         </form>
+      </div>
+    </div>
+  );
+}
+
+/* ── Lösch-Dialog ──
+   Autor: einfache Bestätigung.
+   Vorstand bei fremden Beiträgen (Moderation): optionale Begründung, die der Autor als Benachrichtigung erhält. */
+const REASON_MAX_LENGTH = 500; // gleiche Grenze wie im Backend (PostController)
+
+function DeletePostDialog({ post, isModeration, onClose, onDeleted }) {
+  const [reason, setReason]   = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState('');
+
+  // Schließen mit ESC (nicht während die Anfrage läuft)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !loading) onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [loading, onClose]);
+
+  const handleConfirm = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      await deletePost(post.id, isModeration ? reason.trim() : undefined);
+      onDeleted(post.id);
+    } catch (err) {
+      setError(err.message || 'Fehler beim Löschen.');
+      setLoading(false);
+    }
+  };
+
+  const authorName = `${post.author?.first_name ?? ''} ${post.author?.last_name ?? ''}`.trim();
+
+  return (
+    <div className={styles.overlay} onClick={loading ? undefined : onClose}>
+      <div
+        className={styles.modal}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-post-title"
+      >
+        <h2 id="delete-post-title" className={styles.modalTitle}>
+          {isModeration ? 'Beitrag als Vorstand entfernen' : 'Beitrag löschen'}
+        </h2>
+
+        <div className={styles.form}>
+          <p className={styles.dialogText}>
+            Soll der Beitrag <strong>„{post.title}“</strong>
+            {isModeration && authorName && <> von <strong>{authorName}</strong></>} wirklich gelöscht werden?
+            Das kann nicht rückgängig gemacht werden.
+          </p>
+
+          {isModeration && (
+            <div className={styles.formGroup}>
+              <label htmlFor="delete-reason">Begründung (optional)</label>
+              <textarea
+                id="delete-reason"
+                rows={3}
+                maxLength={REASON_MAX_LENGTH}
+                placeholder="z. B. Verstößt gegen die Gartenordnung"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className={styles.textarea}
+              />
+              <p className={styles.hint}>
+                {authorName || 'Der Autor'} wird über das Entfernen benachrichtigt, die Begründung steht in der Nachricht.
+              </p>
+            </div>
+          )}
+
+          {error && <p className={styles.error}>{error}</p>}
+
+          <div className={styles.formActions}>
+            <button type="button" className="btn btn--outline" onClick={onClose} disabled={loading}>
+              Abbrechen
+            </button>
+            <button
+              type="button"
+              className={`btn btn--primary ${styles.dangerBtn}`}
+              onClick={handleConfirm}
+              disabled={loading}
+            >
+              {loading ? 'Wird gelöscht...' : isModeration ? 'Entfernen' : 'Löschen'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
