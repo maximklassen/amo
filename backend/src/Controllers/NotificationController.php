@@ -12,8 +12,19 @@ use App\Repositories\ParcelRepository;
 use App\Services\Reminders;
 use App\Support\Validator;
 
+/**
+ * Benachrichtigungen (Tabelle notifications) und berechnete Erinnerungen (Services\Reminders).
+ * Lesen und als gelesen markieren: jeder angemeldete Benutzer, nur die eigenen.
+ * Anlegen für den Pächter einer Parzelle: nur der Vorstand.
+ */
 final class NotificationController
 {
+    /** Arten, die der Vorstand wählen kann (gleiche Werte wie die ENUM-Spalte notifications.type) */
+    public const TYPES = ['info', 'hinweis', 'zahlung', 'termin', 'dringend'];
+
+    /** Höchstzahl der Benachrichtigungen in der Liste (neueste zuerst) */
+    private const LIST_LIMIT = 50;
+
     public function __construct(
         private readonly Connection $db,
         private readonly Reminders $reminders,
@@ -21,9 +32,6 @@ final class NotificationController
         private readonly Validator $validator,
     ) {
     }
-
-    /** Arten, die der Vorstand wählen kann (gleiche Werte wie die ENUM-Spalte notifications.type) */
-    public const TYPES = ['info', 'hinweis', 'zahlung', 'termin', 'dringend'];
 
     /**
      * POST /api/parcels/{id}/notifications (nur Vorstand): Benachrichtigung an den aktuellen Pächter der Parzelle.
@@ -64,14 +72,16 @@ final class NotificationController
         );
     }
 
+    /** GET /api/mein-garten/benachrichtigungen → { reminders: [...], notifications: [...] } */
     public function getNotifications(Request $request): Response
     {
         $userId = $request->attribute('user')['id'];
         $notifications = $this->db->select(
             'SELECT `id`, `type`, `title`, `body`, `link`, `read_at`, `created_at`
             FROM notifications WHERE `user_id` = :uid
-            ORDER BY `created_at` DESC LIMIT 50',
-            ['uid' => $userId]);
+            ORDER BY `created_at` DESC LIMIT ' . self::LIST_LIMIT,
+            ['uid' => $userId],
+        );
 
         return Response::success([
             'reminders' => $this->reminders->forUser($userId),
@@ -79,24 +89,28 @@ final class NotificationController
         ]);
     }
 
+    /** PUT /api/mein-garten/benachrichtigungen/{id}/read – nur eigene (sonst 404) */
     public function readNotification(Request $request): Response
     {
         $updated = $this->db->execute(
             'UPDATE notifications SET read_at = :now WHERE id = :id AND user_id = :uid',
-            ['now' => date('Y-m-d H:i:s'), 'id' => (int)$request->param('id'), 'uid' => $request->attribute('user')['id']],
+            ['now' => date('Y-m-d H:i:s'), 'id' => (int) $request->param('id'), 'uid' => $request->attribute('user')['id']],
         );
         if ($updated === 0) {
             throw HttpException::notFound();
         }
+
         return Response::success();
     }
 
+    /** PUT /api/mein-garten/benachrichtigungen/read – alle eigenen ungelesenen als gelesen markieren */
     public function readAllNotifications(Request $request): Response
     {
         $this->db->execute(
             'UPDATE notifications SET read_at = :now WHERE user_id = :uid AND read_at IS NULL',
             ['now' => date('Y-m-d H:i:s'), 'uid' => $request->attribute('user')['id']],
         );
+
         return Response::success();
     }
 }

@@ -7,6 +7,7 @@ import App from "./App.jsx";
 import './styles/main.css';
 import { ModalProvider } from './context/ModalContext.jsx';
 
+// Einstiegspunkt: Router und globale Provider. Reihenfolge wichtig: Notifications braucht Auth (angemeldeter Benutzer).
 createRoot(document.getElementById('root')).render(
     <StrictMode>
         <BrowserRouter>

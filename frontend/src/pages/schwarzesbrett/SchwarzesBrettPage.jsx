@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Leaf, Gift, ArrowLeftRight, Search, Megaphone, Plus, Pencil, Trash2, ShieldAlert } from 'lucide-react';
 import { getPosts, createPost, deletePost, updatePost } from '@/api/api.js';
 import { useAuth } from '@/hooks/useAuth.js';
-import styles from './SchwarztesBrettPage.module.css';
+import styles from './SchwarzesBrettPage.module.css';
 
 // Kategorie-Konfiguration
 const KATEGORIEN = [
@@ -13,7 +13,13 @@ const KATEGORIEN = [
   { id: 'sonstiges',   label: 'Sonstiges',   icon: <Megaphone size={16} /> },
 ];
 
-export default function SchwarztesBrettPage() {
+/**
+ * Schwarzes Brett (Pinnwand) für Pächter und Vorstand.
+ * - Beiträge nach Kategorie filtern und im Browser durchsuchen
+ * - eigene Beiträge erstellen, bearbeiten, löschen
+ * - Vorstand: jeden Beitrag bearbeiten und entfernen (Moderation mit optionaler Begründung)
+ */
+export default function SchwarzesBrettPage() {
   const { user } = useAuth();
 
   const [posts, setPosts]           = useState([]);
@@ -25,25 +31,21 @@ export default function SchwarztesBrettPage() {
   const [editPost, setEditPost]     = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null); // Beitrag, dessen Löschen gerade bestätigt wird
 
+  // Beiträge laden (bei jedem Wechsel der Kategorie neu vom Server)
+  useEffect(() => {
+    setLoading(true);
+    setError('');
 
-  
-  // Beiträge laden
-useEffect(() => {
-  setLoading(true);
-  setError('');
+    getPosts({ category: kategorie })
+      .then(setPosts)
+      .catch(() => setError('Beiträge konnten nicht geladen werden.'))
+      .finally(() => setLoading(false));
+  }, [kategorie]);
 
-
-  getPosts({ category: kategorie })
-    .then(setPosts)
-    .catch(() => setError('Beiträge konnten nicht geladen werden.'))
-    .finally(() => setLoading(false));
-}, [kategorie]);
-
-
-  // Gefilterte Beiträge nach Suchbegriff
+  // Suche nur im Browser: Titel oder Text enthält den Suchbegriff
+  const term = search.toLowerCase();
   const filtered = posts.filter((p) =>
-    p.title.toLowerCase().includes(search.toLowerCase()) ||
-    p.body.toLowerCase().includes(search.toLowerCase())
+    p.title.toLowerCase().includes(term) || p.body.toLowerCase().includes(term)
   );
 
   // Nach erfolgreichem Löschen (Dialog) den Beitrag aus der Liste entfernen
@@ -68,8 +70,6 @@ useEffect(() => {
     setEditPost(null);
   };
 
-
-
   return (
     <div className={styles.page}>
 
@@ -84,7 +84,7 @@ useEffect(() => {
         {user && user.role !== 'bewerber' && (
           <button
             className={`btn btn--primary ${styles.addBtn}`}
-            onClick={() => {setEditPost(null), setShowForm(true)}}
+            onClick={() => { setEditPost(null); setShowForm(true); }}
           >
             <Plus size={18} />
             Beitrag erstellen
@@ -228,7 +228,7 @@ function PostCard({ post, currentUser, onDelete, onEdit }) {
   );
 }
 
-/* ── Neuer Beitrag Formular ── */
+/* ── Formular: neuer Beitrag oder Bearbeiten (editPost gesetzt) ── */
 function PostForm({ onClose, onCreated, onUpdated, editPost = null }) {
   const isEdit = editPost !== null;
 
@@ -334,10 +334,7 @@ function PostForm({ onClose, onCreated, onUpdated, editPost = null }) {
               className="btn btn--primary"
               disabled={loading}
             >
-              {loading 
-                ? 'Wird gespeichert...' 
-                : isEdit ? 'Speichern' : 'Veröffentlichen'
-              }
+              {loading ? 'Wird gespeichert...' : isEdit ? 'Speichern' : 'Veröffentlichen'}
             </button>
           </div>
 

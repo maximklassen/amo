@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
-import { getInvoices, getMyMeters, getMyWorkHours } from '../../api/api.js';
-import { useApi } from '../../hooks/useApi.js';
-import { useNotifications } from '../../hooks/useNotifications.js';
+import { getInvoices, getMyMeters, getMyWorkHours } from '@/api/api.js';
+import { useApi } from '@/hooks/useApi.js';
+import { useNotifications } from '@/hooks/useNotifications.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 import { METER_TYPES, toYearlyConsumption } from './meters.js';
+
+// Übersicht "Mein Garten" für Pächter und Vorstand: Arbeitsstunden, Zähler, Rechnungen und Benachrichtigungen als Karten.
 
 const dateFormat = new Intl.DateTimeFormat('de-DE');
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });

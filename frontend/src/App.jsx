@@ -19,10 +19,9 @@ import ZaehlerPage from "@/pages/dashboard/ZaehlerPage.jsx";
 import RechnungenPage from "@/pages/dashboard/RechnungenPage.jsx";
 import BenachrichtigungenPage from "@/pages/dashboard/BenachrichtigungenPage.jsx";
 import ParzellenPage from "@/pages/parzellen/ParzellenPage.jsx";
-import ParzellenDetailPage from "@/pages/parzellen/ParzellenDetailPage.jsx";
 import WartelistePage from "@/pages/warteliste/WartelistePage.jsx";
 import GeraetePage from "@/pages/geraete/GeraetePage.jsx";
-import SchwarztesBrettPage from "@/pages/schwarzesbrett/SchwarztesBrettPage.jsx";
+import SchwarzesBrettPage from "@/pages/schwarzesbrett/SchwarzesBrettPage.jsx";
 import ProfilPage from "@/pages/profil/ProfilPage.jsx";
 import EinstellungenPage from "@/pages/einstellungen/EinstellungenPage.jsx";
 import NotFoundPage from "@/pages/NotFoundPage.jsx";
@@ -32,6 +31,11 @@ import RegelnPage from "@/pages/regeln/RegelnPage.jsx";
 
 import AdminPage from "@/pages/admin/AdminPage.jsx";
 
+/**
+ * Wurzel-Komponente: Kopf- und Fußzeile, alle Routen und das Registrierungs-Modal.
+ * Zugriffsschutz über ProtectedRoute (Anmeldung, Gartenordnung bestätigt, Rolle).
+ * Hinweis: Das ist nur Bequemlichkeit für die Oberfläche – die echte Prüfung macht das Backend.
+ */
 export default function App() {
     const { modal, closeModal } = useModal();
 
@@ -73,35 +77,13 @@ export default function App() {
                             <Route path="benachrichtigungen" element={<BenachrichtigungenPage />} />
                         </Route>
                         <Route path="/parzellen" element={<ParzellenPage />} />
-                        <Route
-                            path="/parzellen/:id"
-                            element={<ParzellenDetailPage />}
-                        />
-                        <Route
-                            path="/warteliste"
-                            element={<WartelistePage />}
-                        />
-                        {/* Alte Links (Erinnerungen, Benachrichtigungen) führen zum Geräteverleih */}
-                        <Route
-                            path="/gemeinschaft"
-                            element={<Navigate to="/geraete" replace />}
-                        />
-                        <Route
-                            path="/schwarzes-brett"
-                            element={<SchwarztesBrettPage />}
-                        />
-                        <Route path="/profil" element={<ProfilPage />} />
-                        <Route
-                            path="/einstellungen"
-                            element={<EinstellungenPage />}
-                        />
-                    </Route>
-
-                    {/* Nur Vorstand: Pächter und Bewerber werden zum Dashboard umgeleitet, Gäste zum Login */}
-                    <Route element={<ProtectedRoute roles={["paechter", "vorstand"]} />}>
                         <Route path="/geraete" element={<GeraetePage />} />
+                        {/* Alte Links (Erinnerungen, Benachrichtigungen) führen zum Geräteverleih */}
+                        <Route path="/gemeinschaft" element={<Navigate to="/geraete" replace />} />
+                        <Route path="/schwarzes-brett" element={<SchwarzesBrettPage />} />
                     </Route>
 
+                    {/* Nur Vorstand: andere Rollen werden zu ihrer Startseite umgeleitet, Gäste zum Login */}
                     <Route element={<ProtectedRoute roles={["vorstand"]} />}>
                         <Route path="/admin" element={<AdminPage />} />
                     </Route>

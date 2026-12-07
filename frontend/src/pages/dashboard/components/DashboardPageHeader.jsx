@@ -1,3 +1,4 @@
+/** Kopfzeile einer Dashboard-Seite: Titel, optionaler Untertitel und rechts optionale Aktionen (children). */
 export default function DashboardPageHeader({ title, subtitle, children }) {
     return (
         <header className="dashboard__page-header">

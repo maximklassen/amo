@@ -10,6 +10,7 @@ import styles from './EinstellungenPage.module.css';
 const MIN_LENGTH = 8;
 const EMPTY = { old_password: '', new_password: '', repeat: '' };
 
+/** Prüfung im Browser für schnelles Feedback; maßgeblich ist die Prüfung im Backend. */
 function validate(form) {
     const errors = {};
     if (!form.old_password) errors.old_password = 'Bitte das aktuelle Passwort eingeben';
@@ -20,6 +21,7 @@ function validate(form) {
     return errors;
 }
 
+/** Kontoeinstellungen: Passwort ändern (altes Passwort erforderlich). */
 export default function EinstellungenPage() {
     const [form, setForm] = useState(EMPTY);
     const [errors, setErrors] = useState({});

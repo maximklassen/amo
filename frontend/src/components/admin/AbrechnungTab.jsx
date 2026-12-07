@@ -9,12 +9,14 @@ const dateFormat = new Intl.DateTimeFormat('de-DE');
 
 const COLUMNS = ['Pacht', 'Mitgliedsbeitrag', 'Wasser', 'Strom'];
 
+/** Zustand einer Parzelle in der Vorschau (bereit, abgerechnet, unvollständig). */
 function StateBadge({ state }) {
     if (state === 'bereit') return <span className={`${styles.badge} ${styles.badgeActive}`}>Bereit</span>;
     if (state === 'abgerechnet') return <span className={`${styles.badge} ${styles.badgeNeutral}`}>Abgerechnet</span>;
     return <span className={`${styles.badge} ${styles.badgeBlocked}`}>Unvollständig</span>;
 }
 
+/** Betrag einer Rechnungsposition in der Tabelle (– wenn die Position fehlt). */
 function Amount({ item }) {
     if (!item) return <span className={styles.muted}>—</span>;
 

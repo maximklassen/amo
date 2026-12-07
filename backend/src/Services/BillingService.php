@@ -339,6 +339,7 @@ final class BillingService
         }
     }
 
+    /** Ist die Rechnungsnummer schon vergeben? (Nummern sind in invoices.number eindeutig) */
     private function numberExists(string $number): bool
     {
         return (int) $this->db->scalar('SELECT COUNT(*) FROM invoices WHERE number = :n', ['n' => $number]) > 0;

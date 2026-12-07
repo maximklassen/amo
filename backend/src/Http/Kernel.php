@@ -40,6 +40,7 @@ final class Kernel
         return $this->withBrowserHeaders($request, $this->dispatch($request));
     }
 
+    /** Route finden, Middleware und Handler ausführen; jede Ausnahme wird zu einer JSON-Fehlerantwort. */
     private function dispatch(Request $request): Response
     {
         if ($request->method === 'OPTIONS') {
@@ -173,6 +174,7 @@ final class Kernel
         return $this->toResponse($handler($request));
     }
 
+    /** Rückgabewert eines Handlers in eine Response umwandeln (siehe Klassenkommentar). */
     private function toResponse(mixed $result): Response
     {
         return match (true) {

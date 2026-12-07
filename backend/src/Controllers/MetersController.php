@@ -9,19 +9,29 @@ use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
 
+/**
+ * Zähler (Wasser/Strom) des angemeldeten Pächters und ihre Stände. Routen unter /api/mein-garten (PaechterMiddleware).
+ * Sichtbar sind nur eingebaute Zähler (removed_at IS NULL) von Parzellen mit laufendem Pachtvertrag des Benutzers.
+ */
 final class MetersController
 {
-    public function __construct(private readonly Connection $db) {
+    public function __construct(private readonly Connection $db)
+    {
     }
 
+    /** GET /api/mein-garten/zaehler → Liste der Zähler mit allen Ständen (älteste zuerst) */
     public function getMeters(Request $request): Response
     {
         return Response::success($this->fetchMeters($request->attribute('user')['id']));
     }
 
+    /**
+     * POST /api/mein-garten/zaehler/{id}/readings  { "value": 123.4 } → 201 der Zähler mit allen Ständen
+     * Der Wert darf nicht kleiner als der letzte Stand vor heute sein (400). Fremde Zähler: 404.
+     */
     public function addMeterReading(Request $request): Response
     {
-        $id = (int)$request->param('id');
+        $id = (int) $request->param('id');
         $userId = $request->attribute('user')['id'];
         $value = $request->body()['value'] ?? null;
 
@@ -35,17 +45,25 @@ final class MetersController
         }
 
         $today = date('Y-m-d');
-        $prev = array_filter($meter['readings'], fn($r) => $r['read_at'] < $today);
+        // Vergleich nur mit früheren Tagen: der heutige Stand darf korrigiert werden
+        $prev = array_filter($meter['readings'], fn ($r) => $r['read_at'] < $today);
         if ($prev && $value < end($prev)['value']) {
             throw HttpException::validation(['value' => 'Wert kleiner als der vorherige Stand'], 'Wert kleiner als der vorherige Stand');
         }
-        
+
         // Pro Zähler ein Stand pro Tag: erneute Eingabe am selben Tag überschreibt
         $this->db->upsert('meter_readings', ['meter_id' => $id, 'read_at' => date('Y-m-d'), 'value' => $value], ['meter_id', 'read_at']);
 
         return Response::success($this->fetchMeters($userId, ' AND m.`id` = :id', ['id' => $id])[0], 201);
     }
 
+    /**
+     * Zähler des Benutzers, je Zähler mit den Ständen gruppiert.
+     *
+     * @param string               $where  zusätzliche Bedingung (fester SQL-Text aus diesem Controller, nie Benutzereingabe)
+     * @param array<string, mixed> $params Werte für Platzhalter in $where
+     * @return list<array<string, mixed>>
+     */
     private function fetchMeters(int $userId, string $where = '', array $params = []): array
     {
         $query = 'SELECT m.`id`, m.`type`, m.`number`, p.`number` AS parcel_number,';
@@ -68,7 +86,7 @@ final class MetersController
                 'readings' => [],
             ];
             if ($row['reading_id']) {
-                $meters[$row['id']]['readings'][] = ['id' => $row['reading_id'], 'read_at' => $row['read_at'], 'value' => (float)$row['value']];
+                $meters[$row['id']]['readings'][] = ['id' => $row['reading_id'], 'read_at' => $row['read_at'], 'value' => (float) $row['value']];
             }
         }
 

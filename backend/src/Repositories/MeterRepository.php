@@ -34,6 +34,7 @@ final class MeterRepository
         return $number;
     }
 
+    /** Höchste vorhandene Nummer des Typs + 1, z. B. "W-1017" (ohne Zähler: Startwert + 1). */
     private function nextNumber(string $type): string
     {
         [$prefix, $start] = self::NUMBERING[$type];

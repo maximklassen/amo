@@ -1,8 +1,9 @@
-import { useNotifications } from '../../hooks/useNotifications.js';
+import { useNotifications } from '@/hooks/useNotifications.js';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 
 const dateFormat = new Intl.DateTimeFormat('de-DE');
 
+/** Liste der Benachrichtigungen (vom Server) und Erinnerungen (berechnet), mit "gelesen"-Markierung. */
 export default function BenachrichtigungenPage() {
     const { reminders, notifications, count, loading, error, openItem, markAllRead } = useNotifications();
 

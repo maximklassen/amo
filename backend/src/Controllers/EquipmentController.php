@@ -32,6 +32,12 @@ final class EquipmentController
         return Response::success($this->list($request));
     }
 
+    /**
+     * Alle Geräte mit laufenden und künftigen Buchungen. "mine" markiert eigene Buchungen;
+     * den Namen des Buchenden sieht nur der Vorstand (Datensparsamkeit).
+     *
+     * @return list<array<string, mixed>>
+     */
     private function list(Request $request): array
     {
         $user = $request->attribute('user');
@@ -51,17 +57,17 @@ final class EquipmentController
         $equipment = [];
         foreach ($rows as $row) {
             $equipment[$row['id']] ??= [
-                'id' => (int)$row['id'],
+                'id' => (int) $row['id'],
                 'name' => $row['name'],
                 'description' => $row['description'],
                 'bookings' => [],
             ];
             if ($row['booking_id']) {
                 $booking = [
-                    'id' => (int)$row['booking_id'],
+                    'id' => (int) $row['booking_id'],
                     'starts_on' => $row['starts_on'],
                     'ends_on' => $row['ends_on'],
-                    'mine' => (int)$row['user_id'] === $userId,
+                    'mine' => (int) $row['user_id'] === $userId,
                 ];
                 // Wer gebucht hat, sieht nur der Vorstand
                 if ($isVorstand) {
@@ -77,7 +83,7 @@ final class EquipmentController
     /** POST /api/geraete/{id}/buchungen  { "starts_on": "2026-12-05", "ends_on": "2026-12-06" } */
     public function book(Request $request): Response
     {
-        $id = (int)$request->param('id');
+        $id = (int) $request->param('id');
         $data = $this->validator->validated($request->body(), [
             'starts_on' => ['required', 'string'],
             'ends_on' => ['required', 'string'],
@@ -134,7 +140,7 @@ final class EquipmentController
     {
         $user = $request->attribute('user');
         $where = '`id` = :id AND `ends_on` >= :today';
-        $params = ['id' => (int)$request->param('id'), 'today' => date('Y-m-d')];
+        $params = ['id' => (int) $request->param('id'), 'today' => date('Y-m-d')];
 
         if ($user['role'] !== 'vorstand') {
             $where .= ' AND `user_id` = :uid';
@@ -167,7 +173,7 @@ final class EquipmentController
     /** DELETE /api/geraete/{id} – nur Vorstand. Künftige Buchungen fallen weg. */
     public function remove(Request $request): Response
     {
-        $id = (int)$request->param('id');
+        $id = (int) $request->param('id');
         $removed = $this->db->execute(
             'UPDATE equipment SET `removed_at` = CURRENT_TIMESTAMP WHERE `id` = :id AND `removed_at` IS NULL',
             ['id' => $id],
@@ -184,6 +190,7 @@ final class EquipmentController
         return $this->index($request);
     }
 
+    /** Prüft ein Datum im Format JJJJ-MM-TT (auch ungültige Tage wie 2026-02-30 ergeben 400). */
     private function date(string $value, string $field): DateTimeImmutable
     {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);

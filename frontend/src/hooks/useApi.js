@@ -12,6 +12,8 @@ export function useApi(request) {
             .then(setData)
             .catch((err) => setError(err.message))
             .finally(() => setLoading(false));
+        // Absichtlich nur beim ersten Rendern laden: request ist eine feste API-Funktion
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     return { data, setData, loading, error };
