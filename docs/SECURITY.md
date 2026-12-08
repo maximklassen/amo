@@ -68,7 +68,7 @@ Status: ✅ erfüllt und belegt · ⚠️ teilweise / nur für die Entwicklung �
 | S-40 | Keine Geheimnisse im Repository | `backend/.env` in `.gitignore`, nur `.env.example` eingecheckt; `frontend/.env` enthält nur `VITE_API_URL` | `git ls-files` | ✅ |
 | S-41 | Fehlerdetails nicht nach außen | `APP_DEBUG` ist ohne Angabe aus; 500er liefern nur „Interner Serverfehler“, Details nur im Log | `KernelTest::testUnexpectedExceptionBecomes500WithoutDetailsAndIsLogged` | ✅ |
 | S-42 | Nur `backend/public` ist vom Web erreichbar; `storage`, `.env`, `src` nicht | `.htaccess` (`Options -Indexes`, Punkt-Dateien gesperrt); PDF-Ablage `storage/invoices` wird nur über einen Controller mit Rechteprüfung ausgeliefert | Deployment-Prüfung: `curl /.env` → 403/404 | ⚠️ (Document Root beim Deployment) |
-| S-43 | Keine Test-Zugangsdaten im Betrieb | `seed.sql`: alle Konten haben das Passwort `test1234` (Vorstand eingeschlossen) | nur Entwicklung, im Betrieb andere Daten | ⚠️ |
+| S-43 | Keine Test-Zugangsdaten im Betrieb | `seed.sql`: alle Konten haben das Passwort `Test1234!` (Vorstand eingeschlossen) | nur Entwicklung, im Betrieb andere Daten | ⚠️ |
 | S-44 | Keine Entwicklungswerkzeuge im Betrieb | `composer-setup.php` entfernt; `backend/composer.phar` liegt außerhalb von `public/` und ist per URL nicht erreichbar | beim Deployment nicht mitkopieren | ⚠️ |
 
 ### F. Abhängigkeiten (OWASP A06, A08)
@@ -117,7 +117,7 @@ Die Kernanforderungen (Zugriffskontrolle, Passwörter, Sitzung, SQL-Injection, X
 
 ## 4. Offene Punkte (nach Priorität)
 
-1. **[Mittel] Betrieb vorbereiten** (S-42, S-43, S-44, S-70): Document Root auf `backend/public`, HTTPS + HSTS (`Strict-Transport-Security: max-age=31536000`), `seed.sql` nicht im Betrieb einspielen (Testpasswort `test1234`), `composer.phar` nicht mit ausliefern, `FRONTEND_URL` und `APP_DEBUG=false` in der Produktions-`.env` setzen.
+1. **[Mittel] Betrieb vorbereiten** (S-42, S-43, S-44, S-70): Document Root auf `backend/public`, HTTPS + HSTS (`Strict-Transport-Security: max-age=31536000`), `seed.sql` nicht im Betrieb einspielen (Testpasswort `Test1234!`), `composer.phar` nicht mit ausliefern, `FRONTEND_URL` und `APP_DEBUG=false` in der Produktions-`.env` setzen.
 2. **[Niedrig] Allgemeines Rate-Limit** (S-82) für angemeldete Endpunkte, am einfachsten im Webserver/Reverse Proxy (z. B. `limit_req` in nginx).
 3. **[Niedrig] CSRF-Token im `sessionStorage`**: bei einer XSS-Lücke auslesbar. Solange es keine XSS-Senke gibt (S-22) akzeptabel; Alternative wäre ein Double-Submit-Cookie.
 4. **[Akzeptiert] Registrierung verrät bekannte E-Mail-Adressen** (S-15). Ein Schutz wäre nur mit E-Mail-Bestätigung möglich; für dieses Projekt als Restrisiko dokumentiert.

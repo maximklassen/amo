@@ -25,9 +25,10 @@ Voraussetzungen: PHP ≥ 8.2 (pdo_mysql, mbstring, dom), MySQL/MariaDB (z. B. XA
 # 1. Backend
 cd backend
 php composer.phar install
-cp .env.example .env            # DB-Zugang eintragen (DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD)
+cp .env.example .env            # Windows: copy .env.example .env
+                                # DB-Zugang prüfen: DB_PORT=3306 (XAMPP-Standard), DB_USERNAME, DB_PASSWORD
 # Datenbank anlegen: database/schema.sql, danach database/seed.sql importieren (phpMyAdmin oder mysql-CLI)
-composer start                  # API auf http://localhost:8000
+php composer.phar start         # API auf http://localhost:8000
 ```
 
 ```bash
@@ -38,12 +39,12 @@ npm run dev                     # App auf http://localhost:5173 (leitet /api an 
 ```
 
 Anmelden z. B. als Vorstand `klaus.meier@example.com`, Pächterin `anna.schulz@example.com` oder Bewerber
-`max.neumann@example.com` – Passwort jeweils `test1234` (Testdaten aus `seed.sql`, nur für die Entwicklung).
+`max.neumann@example.com` – Passwort jeweils `Test1234!` (Testdaten aus `seed.sql`, nur für die Entwicklung).
 
 ## Tests
 
 ```bash
-cd backend && composer test     # PHPUnit, SQLite im Speicher – keine Datenbank nötig
+cd backend && php composer.phar test   # PHPUnit, SQLite im Speicher – keine Datenbank nötig
 cd frontend && npm run build    # Build-Prüfung
 ```
 
