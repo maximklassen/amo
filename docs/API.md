@@ -78,7 +78,7 @@ Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort zu schwach / PLZ n
 ### POST `/api/auth/login`
 Zugriff: öffentlich
 ```json
-{ "email": "anna.schulz@example.com", "password": "test1234" }
+{ "email": "anna.schulz@example.com", "password": "Test1234!" }
 ```
 → `200` `{ "user": { ... }, "csrf_token": "..." }` (neue Session-ID, neuer CSRF-Token)
 Fehler: `400` Feld fehlt · `401` E-Mail oder Passwort falsch (immer dieselbe Meldung) · `403` Konto gesperrt (erst nach korrektem Passwort) · `429` 5 Fehlversuche je E-Mail bzw. 20 je IP in 15 Min.
@@ -114,7 +114,7 @@ Zugriff: eingeloggt. Ändert nur `users_data` des eingeloggten Benutzers.
 ### PUT `/api/profile/password`
 Zugriff: eingeloggt
 ```json
-{ "old_password": "test1234", "new_password": "neuesPasswort1" }
+{ "old_password": "Test1234!", "new_password": "NeuesPasswort1!" }
 ```
 Neues Passwort: mind. 8 Zeichen, Groß- und Kleinbuchstabe, Ziffer, Sonderzeichen, max. 72 Byte, ungleich dem alten.
 Die Session-ID wird erneuert, der Benutzer bleibt angemeldet.

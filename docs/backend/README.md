@@ -30,7 +30,7 @@ composer start                   # = php -S localhost:8000 -t public
 curl http://localhost:8000/api/health
 ```
 
-Testkonten aus `seed.sql` (Passwort jeweils `test1234`, **nur für die Entwicklung**):
+Testkonten aus `seed.sql` (Passwort jeweils `Test1234!`, **nur für die Entwicklung**):
 
 | Rolle | E-Mail |
 |---|---|
