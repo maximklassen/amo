@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import HeroIllustration from '@/assets/HeroIllustration.jsx'
 import { Leaf, Users, Calendar, ArrowRight, CheckCircle } from 'lucide-react';
+import { useModal } from '@/context/ModalContext.jsx';
 import styles from './StartseitePage.module.css';
 
 /* Feature-Daten */
@@ -31,6 +32,8 @@ const BENEFITS = [
 ];
 
 export default function StartseitePage() {
+
+  const { openRegister} = useModal();
 
   return (
     <div className={styles.page}>
@@ -95,9 +98,12 @@ export default function StartseitePage() {
                   </li>
                 ))}
               </ul>
-              <NavLink to="/register" className="btn btn--primary">
+              <button
+                onClick={openRegister}
+                to="/register" 
+                className="btn btn--primary">
                 Kostenlos starten
-              </NavLink>
+              </button>
             </div>
 
             {/* Statistik-Karte */}
@@ -129,10 +135,13 @@ export default function StartseitePage() {
           <p className={styles.ctaText}>
             Registrieren Sie sich jetzt und bringen Sie Ihren Verein ins digitale Zeitalter.
           </p>
-          <NavLink to="/register" className="btn btn--primary btn--lg">
+          <button
+            onClick={openRegister}
+            to="/register" 
+            className="btn btn--primary btn--lg">
             Jetzt kostenlos registrieren
             <ArrowRight size={18} />
-          </NavLink>
+          </button>
         </div>
       </section>
 
