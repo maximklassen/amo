@@ -12,7 +12,7 @@ Rechnungen als PDF, Geräteverleih, Schwarzes Brett und Mitgliederverwaltung fü
 
 | Rolle | Kann |
 |---|---|
-| **Gast** | öffentliche Seiten (Start, Über uns, Kontakt, Gartenordnung), registrieren und anmelden |
+| **Gast** | öffentliche Seiten (Start, Über uns, Kontakt, Gartenordnung, Impressum, Datenschutz), registrieren und anmelden |
 | **Bewerber** | sich mit Wünschen auf die Warteliste setzen, Parzellenangebote annehmen oder ablehnen, Profil |
 | **Pächter** | Dashboard „Mein Garten“: Zählerstände erfassen, Verbrauch, Rechnungen (PDF), Arbeitsstunden, Benachrichtigungen; Geräte buchen; Schwarzes Brett |
 | **Vorstand** | alles wie Pächter, zusätzlich: Mitglieder (Rollen, Sperren), Warteliste und Angebote, Parzellen bearbeiten, Hinweise an Pächter, Arbeitsstunden, Jahresabrechnung, Rechnungsstatus, Geräte verwalten, Beiträge auf dem Schwarzen Brett moderieren |
