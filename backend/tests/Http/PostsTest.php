@@ -38,26 +38,44 @@ final class PostsTest extends ApiTestCase
         return (int) $this->db->scalar('SELECT COUNT(*) FROM posts');
     }
 
-    public function testGuestCanReadButNotWrite(): void
+    public function testGuestCanNeitherReadNorWrite(): void
     {
-        [$status, $body] = $this->call('GET', '/api/posts');
-        self::assertSame(200, $status);
-        self::assertCount(2, $body['response']);
-        self::assertSame($this->annaId, $body['response'][1]['author']['id']);
-
-        self::assertSame(200, $this->call('GET', '/api/posts?category=suche')[0]);
-        self::assertSame(400, $this->call('GET', '/api/posts?category=quatsch')[0]);
-        self::assertSame(404, $this->call('GET', '/api/posts/99')[0]);
+        // Beiträge enthalten Namen von Mitgliedern: nicht öffentlich
+        self::assertSame(401, $this->call('GET', '/api/posts')[0]);
+        self::assertSame(401, $this->call('GET', '/api/posts/1')[0]);
 
         $token = $this->csrfToken();
         self::assertSame(401, $this->call('DELETE', '/api/posts/1', null, $token)[0]);
         self::assertSame(401, $this->call('POST', '/api/posts', ['title' => 'x', 'body' => 'y', 'category' => 'suche'], $token)[0]);
     }
 
-    public function testBewerberCannotCreatePosts(): void
+    public function testMemberReadsPostsWithFilter(): void
+    {
+        $this->loginAs('paechter', 'anna@example.de');
+
+        [$status, $body] = $this->call('GET', '/api/posts');
+        self::assertSame(200, $status);
+        self::assertCount(2, $body['response']);
+        self::assertSame($this->annaId, $body['response'][1]['author']['id']);
+
+        self::assertCount(1, $this->call('GET', '/api/posts?category=suche')[1]['response']);
+        self::assertSame(400, $this->call('GET', '/api/posts?category=quatsch')[0]);
+        self::assertSame(404, $this->call('GET', '/api/posts/99')[0]);
+    }
+
+    public function testBodyLengthIsLimited(): void
+    {
+        $token = $this->loginAs('paechter', 'anna@example.de');
+
+        self::assertSame(400, $this->call('POST', '/api/posts', ['title' => 'x', 'body' => str_repeat('a', 5001), 'category' => 'suche'], $token)[0]);
+        self::assertSame(201, $this->call('POST', '/api/posts', ['title' => 'x', 'body' => str_repeat('a', 5000), 'category' => 'suche'], $token)[0]);
+    }
+
+    public function testBewerberHasNoAccess(): void
     {
         $token = $this->loginAs('bewerber', 'bewerber@example.de');
 
+        self::assertSame(403, $this->call('GET', '/api/posts')[0]);
         self::assertSame(403, $this->call('POST', '/api/posts', ['title' => 'x', 'body' => 'y', 'category' => 'suche'], $token)[0]);
     }
 

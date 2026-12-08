@@ -117,12 +117,14 @@ return static function (Router $router): void {
             $r->put('/password', [ProfileController::class, 'changePassword']);
         });
 
-        // Schwarzes Brett (Pinnwand): öffentlich lesen; erstellen, bearbeiten und löschen nur angemeldet.
-        // Wer was darf (Autor / Vorstand / Bewerber), prüft der PostController.
-        $r->get('/posts', [PostController::class, 'index']);
-        $r->get('/posts/{id:\d+}', [PostController::class, 'show']);
-        $r->post('/posts', [PostController::class, 'store'], [AuthMiddleware::class]);
-        $r->put('/posts/{id:\d+}', [PostController::class, 'update'], [AuthMiddleware::class]);
-        $r->delete('/posts/{id:\d+}', [PostController::class, 'destroy'], [AuthMiddleware::class]);
+        // Schwarzes Brett (Pinnwand): nur Pächter und Vorstand (Beiträge enthalten Namen von Mitgliedern,
+        // daher nicht öffentlich – Datensparsamkeit). Ob Autor oder Vorstand ändern/löschen darf, prüft der PostController.
+        $r->group('/posts', [PaechterMiddleware::class], function (Router $r): void {
+            $r->get('', [PostController::class, 'index']);
+            $r->get('/{id:\d+}', [PostController::class, 'show']);
+            $r->post('', [PostController::class, 'store']);
+            $r->put('/{id:\d+}', [PostController::class, 'update']);
+            $r->delete('/{id:\d+}', [PostController::class, 'destroy']);
+        });
     });
 };

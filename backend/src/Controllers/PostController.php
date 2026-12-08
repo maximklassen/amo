@@ -15,9 +15,10 @@ use App\Support\Validator;
 /**
  * Schwarzes Brett (Pinnwand) — Beiträge lesen, erstellen, bearbeiten und löschen.
  *
- * GET    /api/posts?category=verschenken  → Liste aller sichtbaren Beiträge (öffentlich)
- * GET    /api/posts/{id}                  → Einzelnen Beitrag lesen (öffentlich)
- * POST   /api/posts                       → Neuen Beitrag erstellen (Pächter und Vorstand)
+ * Alle Routen: Pächter und Vorstand (PaechterMiddleware).
+ * GET    /api/posts?category=verschenken  → Liste aller sichtbaren Beiträge
+ * GET    /api/posts/{id}                  → Einzelnen Beitrag lesen
+ * POST   /api/posts                       → Neuen Beitrag erstellen
  * PUT    /api/posts/{id}                  → Beitrag bearbeiten (Autor oder Vorstand)
  * DELETE /api/posts/{id}                  → Beitrag löschen (Autor oder Vorstand)
  *
@@ -26,6 +27,9 @@ use App\Support\Validator;
  */
 final class PostController
 {
+    /** Höchstlänge des Beitragstexts (Zeichen) */
+    public const BODY_MAX_LENGTH = 5000;
+
     /** Höchstlänge der optionalen Begründung beim Löschen durch den Vorstand */
     private const REASON_MAX_LENGTH = 500;
 
@@ -73,7 +77,7 @@ final class PostController
     {
         $user = $this->currentUser();
 
-        // Bewerber dürfen keine Beiträge erstellen
+        // Bewerber dürfen keine Beiträge erstellen (zusätzlich zur PaechterMiddleware der Route)
         if ($user['role'] === 'bewerber') {
             throw HttpException::forbidden();
         }
@@ -188,7 +192,8 @@ final class PostController
     {
         return [
             'title'    => ['required', 'string', 'max:150'],
-            'body'     => ['required', 'string'],
+            // Obergrenze gegen sehr große Anfragen (Speicher, Darstellung); TEXT fasst 65 535 Bytes
+            'body'     => ['required', 'string', 'max:' . self::BODY_MAX_LENGTH],
             'category' => ['required', 'string', 'in:' . implode(',', PostRepository::CATEGORIES)],
         ];
     }

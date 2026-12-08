@@ -135,6 +135,30 @@ final class AuthFlowTest extends ApiTestCase
         self::assertSame('Diese E-Mail-Adresse ist bereits registriert', $body['message']);
     }
 
+    public function testRegistrationsPerIpAreLimited(): void
+    {
+        // 10 Registrierungen von dieser IP in der letzten Stunde (Testanfragen kommen von 10.0.0.1)
+        for ($i = 0; $i < 10; $i++) {
+            $this->db->execute("INSERT INTO login_attempts (email, ip, attempted_at) VALUES ('register:10.0.0.1', 'register', :at)", ['at' => date('Y-m-d H:i:s')]);
+        }
+
+        $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
+        $data = ['email' => 'neu@example.de', 'password' => 'Geheim123!', 'first_name' => 'Neu', 'last_name' => 'B'];
+        [$status] = $this->call('POST', '/api/auth/register', $data, $token);
+
+        self::assertSame(429, $status);
+        self::assertSame(0, (int) $this->db->scalar("SELECT COUNT(*) FROM users WHERE email = 'neu@example.de'"));
+    }
+
+    public function testSuccessfulRegistrationIsCountedPerIp(): void
+    {
+        $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];
+        $data = ['email' => 'neu@example.de', 'password' => 'Geheim123!', 'first_name' => 'Neu', 'last_name' => 'B'];
+
+        self::assertSame(201, $this->call('POST', '/api/auth/register', $data, $token)[0]);
+        self::assertSame(1, (int) $this->db->scalar("SELECT COUNT(*) FROM login_attempts WHERE email = 'register:10.0.0.1'"));
+    }
+
     public function testWrongLoginReturns401WithEnvelope(): void
     {
         $token = $this->call('GET', '/api/auth/me')[1]['response']['csrf_token'];

@@ -286,6 +286,7 @@ function PostForm({ onClose, onCreated, onUpdated, editPost = null }) {
             <input
               name="title"
               type="text"
+              maxLength={150}
               placeholder="z. B. Tomatenpflanzen abzugeben"
               value={formData.title}
               onChange={handleChange}
@@ -312,6 +313,7 @@ function PostForm({ onClose, onCreated, onUpdated, editPost = null }) {
             <textarea
               name="body"
               rows={4}
+              maxLength={5000}
               placeholder="Beschreiben Sie Ihr Anliegen..."
               value={formData.body}
               onChange={handleChange}
