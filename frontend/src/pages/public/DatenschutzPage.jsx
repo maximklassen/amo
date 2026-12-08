@@ -1,5 +1,6 @@
 import styles from './LegalPage.module.css';
 
+/** Statische Datenschutzerklärung (öffentlich). */
 export default function DatenschutzPage() {
   return (
     <div className={styles.page}>

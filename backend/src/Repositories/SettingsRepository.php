@@ -18,6 +18,7 @@ final class SettingsRepository
     {
     }
 
+    /** Wert als Text oder $default, wenn die Einstellung fehlt. */
     public function get(string $name, ?string $default = null): ?string
     {
         $value = $this->db->scalar('SELECT value FROM settings WHERE name = :name', ['name' => $name]);
@@ -25,6 +26,7 @@ final class SettingsRepository
         return $value === null ? $default : (string) $value;
     }
 
+    /** Wert als Ganzzahl; fehlend oder nicht numerisch: $default. */
     public function getInt(string $name, int $default = 0): int
     {
         $value = $this->get($name);
@@ -32,6 +34,7 @@ final class SettingsRepository
         return $value !== null && is_numeric($value) ? (int) $value : $default;
     }
 
+    /** Wert als Kommazahl; fehlend oder nicht numerisch: $default. */
     public function getFloat(string $name, float $default = 0.0): float
     {
         $value = $this->get($name);

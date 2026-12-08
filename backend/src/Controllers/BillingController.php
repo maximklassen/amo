@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
 use App\Services\BillingService;
@@ -54,14 +55,20 @@ final class BillingController
         return Response::success($result, 201);
     }
 
-    /** @return array{0: int, 1: int|null} Jahr (Standard: aktuelles Jahr) und optionale Parzelle */
+    /**
+     * Prüft year und parcel_id aus Query (Vorschau) oder Body (Erstellen).
+     *
+     * @param array<string, mixed> $data
+     * @return array{0: int, 1: int|null} Jahr (Standard: aktuelles Jahr) und optionale Parzelle
+     * @throws HttpException 400 bei ungültigen Werten oder einem zukünftigen Jahr
+     */
     private function input(array $data): array
     {
         $clean = $this->validator->validated($data, self::RULES);
         $year = ($clean['year'] ?? '') !== '' ? (int) $clean['year'] : (int) date('Y');
 
         if ($year > (int) date('Y')) {
-            throw \App\Http\HttpException::validation(['year' => 'Für ein zukünftiges Jahr kann nicht abgerechnet werden.']);
+            throw HttpException::validation(['year' => 'Für ein zukünftiges Jahr kann nicht abgerechnet werden.']);
         }
 
         return [$year, ($clean['parcel_id'] ?? '') !== '' ? (int) $clean['parcel_id'] : null];

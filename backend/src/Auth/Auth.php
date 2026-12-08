@@ -26,14 +26,15 @@ use PDOException;
  */
 final class Auth
 {
+    /** Schlüssel in login_attempts für Fehlversuche beim Passwortwechsel ("pw-change:<user_id>") */
+    private const PASSWORD_CHANGE_KEY = 'pw-change:';
+    /** Steht bei diesen Einträgen in der Spalte ip (dort gibt es keine IP, nur die Art des Versuchs) */
+    private const PASSWORD_CHANGE_SCOPE = 'pw-change';
+
     /**
      * bcrypt-Hash eines zufälligen Textes. Wird bei unbekannter E-Mail geprüft, damit die Antwortzeit
      * nicht verrät, ob es das Konto gibt.
      */
-    /** Schlüssel in login_attempts für Fehlversuche beim Passwortwechsel */
-    private const PASSWORD_CHANGE_KEY = 'pw-change:';
-    private const PASSWORD_CHANGE_SCOPE = 'pw-change';
-
     private const DUMMY_HASH = '$2y$12$3HK752Q4t6AVWGy.AXZd1.JVPFw1ewskZifOn2yvOKoUx84kTDwJS';
 
     /** @var array<string, mixed>|null */

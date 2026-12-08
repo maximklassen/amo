@@ -16,6 +16,7 @@ final class LoginAttemptRepository
     {
     }
 
+    /** Einen Fehlversuch speichern. */
     public function record(string $email, string $ip, string $at): void
     {
         $this->db->execute(
@@ -24,6 +25,7 @@ final class LoginAttemptRepository
         );
     }
 
+    /** Fehlversuche für diese E-Mail-Adresse seit $since (Sperre je Konto). */
     public function countByEmail(string $email, string $since): int
     {
         return (int) $this->db->scalar(
@@ -32,6 +34,7 @@ final class LoginAttemptRepository
         );
     }
 
+    /** Fehlversuche von dieser IP seit $since (Sperre gegen Durchprobieren vieler Konten). */
     public function countByIp(string $ip, string $since): int
     {
         return (int) $this->db->scalar(

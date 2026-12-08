@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { Home, Leaf } from 'lucide-react';
 import styles from './NotFoundPage.module.css';
 
+/** Seite für unbekannte Adressen (Route "*"). */
 export default function NotFoundPage() {
   return (
     <div className={styles.page}>

@@ -48,23 +48,24 @@ final class WorkHoursController
 
         $this->db->upsert(
             'work_hours',
-            ['user_id' => $userId, 'year' => (int)date('Y'), 'hours' => round((float)$data['hours'], 2)],
+            ['user_id' => $userId, 'year' => (int) date('Y'), 'hours' => round((float) $data['hours'], 2)],
             ['user_id', 'year'],
         );
 
         return Response::success($this->summary($userId));
     }
 
+    /** @return array{year: int, hours: float, required: float} Ist- und Soll-Stunden im laufenden Jahr */
     private function summary(int $userId): array
     {
         $hours = $this->db->scalar(
             'SELECT `hours` FROM work_hours WHERE `user_id` = :uid AND `year` = :year',
-            ['uid' => $userId, 'year' => (int)date('Y')],
+            ['uid' => $userId, 'year' => (int) date('Y')],
         );
 
         return [
-            'year' => (int)date('Y'),
-            'hours' => (float)($hours ?? 0),
+            'year' => (int) date('Y'),
+            'hours' => (float) ($hours ?? 0),
             'required' => $this->settings->getFloat('arbeit.pflichtstunden', 0),
         ];
     }
@@ -72,7 +73,7 @@ final class WorkHoursController
     /** Aktueller Pächter der Parzelle; ohne Pächter gibt es niemanden, dem Stunden gehören */
     private function tenantId(Request $request): int
     {
-        $tenant = $this->parcels->currentTenants(date('Y-m-d'))[(int)$request->param('id')] ?? null;
+        $tenant = $this->parcels->currentTenants(date('Y-m-d'))[(int) $request->param('id')] ?? null;
         if ($tenant === null) {
             throw HttpException::notFound('Die Parzelle hat keinen Pächter');
         }

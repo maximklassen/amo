@@ -1,223 +1,94 @@
-# ParzellenPlaner – API
+# ParzellenPlaner – API-Referenz
 
-Passt zu `database/schema.sql` (Tabellen: `users`, `users_data`, `parcels`, `leases`).
-Neue Module (Arbeitsstunden, Buchungen, Zähler …) werden hier ergänzt, sobald ihre Tabellen existieren.
+Alle Endpunkte der JSON-API (`backend/routes/api.php`). Aufbau des Backends: [backend/README.md](backend/README.md).
+Sicherheitsprüfung der Endpunkte: [SECURITY.md](SECURITY.md).
 
 ## Allgemein
 
 | Regel | Wert |
 |---|---|
-| Basis-URL | `/api/` (Vite-Proxy → `http://localhost/kleingarten/api/`) |
-| URLs | ohne `.php`, IDs im Pfad: `/api/users/5` |
-| Format | Request und Response immer JSON, UTF-8 |
-| Login | PHP-Session-Cookie (`credentials: 'include'` in `api.js`) |
-| CSRF | Bei POST / PUT / DELETE Header `X-CSRF-Token: <token aus login/me>` |
-| Datum | `YYYY-MM-DD` |
-| Boolean | `true` / `false` (nicht `0` / `1`) |
-| Antwort | immer `{ statuscode, error, message, response }` (siehe unten) |
+| Basis-URL | `/api/` (Entwicklung: Vite-Proxy `localhost:5173/api` → `localhost:8000/api`) |
+| URLs | ohne `.php`, IDs im Pfad: `/api/posts/5` |
+| Format | Request und Response JSON, UTF-8 (`Content-Type: application/json`) |
+| Login | PHP-Session-Cookie `PARZELLEN_SID` (HttpOnly, SameSite=Lax); im Frontend `credentials: 'include'` |
+| CSRF | Bei POST / PUT / PATCH / DELETE Header `X-CSRF-Token: <csrf_token aus auth/me, login oder register>` – sonst `403` |
+| Datum | `YYYY-MM-DD`, Zeitpunkte `YYYY-MM-DD HH:MM:SS` |
+| Boolean | `true` / `false` |
+| Antwort | immer `{ statuscode, error, message, response }` |
 
 ## Antwortformat
 
-**Jede** Antwort hat dieselbe Hülle. Der HTTP-Statuscode wird zusätzlich gesetzt (gleicher Wert wie `statuscode`).
+**Jede** Antwort hat dieselbe Hülle. Der HTTP-Status ist derselbe wie `statuscode`.
 
-Erfolg:
 ```json
 { "statuscode": 200, "error": false, "message": "OK", "response": { "id": 5, "...": "..." } }
-```
-Fehler:
-```json
-{ "statuscode": 404, "error": true, "message": "Benutzer nicht gefunden", "response": null }
+{ "statuscode": 404, "error": true,  "message": "Beitrag nicht gefunden", "response": null }
+{ "statuscode": 400, "error": true,  "message": "Ungültige Eingaben", "response": { "errors": { "zip": "Bitte 5 Ziffern angeben" } } }
 ```
 
 | Feld | Typ | Bedeutung |
 |---|---|---|
-| `statuscode` | int | wie HTTP-Status (200, 201, 400 …) |
+| `statuscode` | int | wie HTTP-Status |
 | `error` | bool | `true` bei 4xx / 5xx |
 | `message` | string | Text für den Benutzer (kann im Frontend direkt angezeigt werden) |
-| `response` | object / array / null | die eigentlichen Daten; bei Fehler `null` |
+| `response` | object / array / null | die Daten; bei Fehlern `null`, bei Validierungsfehlern `{ errors: { feld: meldung } }` |
 
-> **In den Endpunkten unten steht bei „→ 200“ nur der Inhalt von `response`.**
-> Bei „Fehler“ steht der Statuscode und sinngemäß die `message`.
+> **Bei „→ 200“ steht unten nur der Inhalt von `response`.** Bei „Fehler“ stehen Statuscode und sinngemäß die `message`.
 
-`api/includes/response.php`
-```php
-<?php
-function send(int $code, bool $error, string $message, $response = null): void {
-    http_response_code($code);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'statuscode' => $code,
-        'error'      => $error,
-        'message'    => $message,
-        'response'   => $response,
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-}
+`frontend/src/api/api.js` packt die Hülle aus: Seiten bekommen direkt `response` oder einen `ApiError` (`message`, `status`, `errors`).
 
-function json($data, int $code = 200, string $message = 'OK'): void {
-    send($code, false, $message, $data);
-}
+**Statuscodes:** `200` OK · `201` angelegt · `400` ungültige Eingabe · `401` nicht angemeldet · `403` keine Berechtigung / CSRF-Token fehlt ·
+`404` nicht gefunden (auch fremde Datensätze) · `405` Methode nicht erlaubt · `409` Konflikt mit dem Zustand · `429` zu viele Versuche · `500` Serverfehler (Details nur im Log)
 
-function error(string $message, int $code = 400): void {
-    send($code, true, $message);
-}
-```
-Benutzung: `json($user);` · `json($parcel, 201, 'Parzelle angelegt');` · `error('Nicht eingeloggt', 401);`
-
-`frontend/src/api.js` packt die Hülle aus – Seiten bekommen direkt `response` oder einen Fehler mit `message`:
-```js
-export async function api(path, { method = 'GET', body } = {}) {
-  const res = await fetch('/api/' + path, {
-    method,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-Token': sessionStorage.getItem('csrf') ?? '',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json();
-  if (data.error) {
-    const err = new Error(data.message);
-    err.status = data.statuscode;
-    throw err;
-  }
-  return data.response;
-}
-```
-
-**Statuscodes:** `200` OK · `201` angelegt · `400` ungültige Eingabe · `401` nicht eingeloggt · `403` keine Berechtigung · `404` nicht gefunden / unbekannte Route · `405` Methode nicht erlaubt · `409` Konflikt · `429` zu viele Versuche
-
-**Rollen:** `bewerber` · `paechter` · `vorstand`
+**Rollen:** `bewerber` (Interessent, Warteliste) · `paechter` (hat eine Parzelle) · `vorstand` (Verwaltung). Die Rolle wird bei jeder Anfrage aus der Datenbank gelesen.
 
 ---
 
-## Routing (wie `/api/users/5` ohne `.php` funktioniert)
+## 0. Health
 
-Alle Anfragen an `/api/...` landen per `.htaccess` in **einer** Datei `api/index.php` (Front Controller).
-Die Handler-Dateien sind von außen nicht direkt aufrufbar.
-
-```
-kleingarten/
-└── api/
-    ├── .htaccess
-    ├── index.php          ← Router
-    ├── includes/          ← db.php, auth.php, csrf.php, response.php
-    └── handlers/
-        ├── auth/          login.php, logout.php, me.php, register.php
-        ├── profile/       get.php, update.php, password.php
-        ├── parcels/       list.php, get.php, create.php, update.php, delete.php, release.php
-        ├── leases/        list.php, my.php, create.php, terminate.php
-        └── users/         list.php, get.php, role.php, delete.php
-```
-
-`api/.htaccess`
-```apache
-RewriteEngine On
-RewriteRule ^(?!index\.php$) index.php [QSA,L]
-```
-(XAMPP: `mod_rewrite` und `AllowOverride All` sind standardmäßig aktiv.)
-
-`api/index.php`
-```php
-<?php
-require __DIR__ . '/includes/response.php';
-
-$path   = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$path   = trim(preg_replace('#^.*?/api/#', '', $path), '/');   // z. B. "users/5"
-$method = $_SERVER['REQUEST_METHOD'];
-
-$routes = [
-    // Methode, Muster,                          Handler
-    ['POST',   'auth/register',                 'auth/register.php'],
-    ['POST',   'auth/login',                    'auth/login.php'],
-    ['POST',   'auth/logout',                   'auth/logout.php'],
-    ['GET',    'auth/me',                       'auth/me.php'],
-
-    ['GET',    'profile',                       'profile/get.php'],
-    ['PUT',    'profile',                       'profile/update.php'],
-    ['PUT',    'profile/password',              'profile/password.php'],
-
-    ['GET',    'parcels',                       'parcels/list.php'],
-    ['POST',   'parcels',                       'parcels/create.php'],
-    ['GET',    'parcels/(\d+)',                 'parcels/get.php'],
-    ['PUT',    'parcels/(\d+)',                 'parcels/update.php'],
-    ['DELETE', 'parcels/(\d+)',                 'parcels/delete.php'],
-    ['POST',   'parcels/(\d+)/release',         'parcels/release.php'],
-
-    ['GET',    'leases',                        'leases/list.php'],
-    ['POST',   'leases',                        'leases/create.php'],
-    ['GET',    'leases/my',                     'leases/my.php'],
-    ['PUT',    'leases/(\d+)/terminate',        'leases/terminate.php'],
-
-    ['GET',    'users',                         'users/list.php'],
-    ['GET',    'users/(\d+)',                   'users/get.php'],
-    ['PUT',    'users/(\d+)/role',              'users/role.php'],
-    ['DELETE', 'users/(\d+)',                   'users/delete.php'],
-];
-
-$pathFound = false;
-foreach ($routes as [$m, $pattern, $handler]) {
-    if (!preg_match('#^' . $pattern . '$#', $path, $match)) continue;
-    $pathFound = true;
-    if ($m !== $method) continue;
-
-    $id   = isset($match[1]) ? (int)$match[1] : null;          // ID aus der URL
-    $body = json_decode(file_get_contents('php://input'), true) ?? [];
-    require __DIR__ . '/handlers/' . $handler;                  // Handler nutzt $id, $body
-    exit;
-}
-$pathFound ? error('Methode nicht erlaubt', 405) : error('Route nicht gefunden', 404);
-```
-
-Im Handler sind `$id` und `$body` schon da, z. B. `handlers/users/get.php`:
-```php
-<?php
-require_once __DIR__ . '/../../includes/auth.php';
-requireRole('vorstand');
-$stmt = $pdo->prepare('SELECT ... FROM users JOIN users_data ON ... WHERE id = ?');
-$stmt->execute([$id]);
-$user = $stmt->fetch() ?: error('Benutzer nicht gefunden', 404);
-json($user);
-```
+### GET `/api/health`
+Zugriff: öffentlich. → `200` `{ "status": "ok", "database": "ok", "time": "2026-12-07T10:00:00+01:00" }` · Fehler: `503` Datenbank nicht erreichbar
 
 ---
 
 ## 1. Auth
 
-### POST `/api/auth/register`
-Zugriff: öffentlich. Neuer Benutzer bekommt immer die Rolle `bewerber`.
+### GET `/api/auth/me`
+Zugriff: öffentlich. Wird beim Laden der App aufgerufen (`AuthContext`) und liefert immer einen gültigen CSRF-Token.
+→ `200` `{ "user": { ... } | null, "csrf_token": "a1b2c3..." }` (`user` ist `null` für Gäste)
+
+Benutzer in allen Auth-Antworten:
 ```json
-{ "email": "max@example.com", "password": "test1234",
+{ "id": 3, "email": "anna.schulz@example.com", "role": "paechter", "first_name": "Anna", "last_name": "Schulz",
+  "phone": "0511 5550103", "street": "Engelbosteler Damm 8", "city": "Hannover", "zip": "30167",
+  "rules_accepted_at": null, "created_at": "2020-01-15 18:20:00" }
+```
+
+### POST `/api/auth/register`
+Zugriff: öffentlich. Neuer Benutzer bekommt **immer** die Rolle `bewerber` und ist danach angemeldet.
+```json
+{ "email": "max@example.com", "password": "Geheim123!",
   "first_name": "Max", "last_name": "Neumann",
   "phone": "0511 123", "street": "Celler Straße 70", "city": "Hannover", "zip": "30161" }
 ```
-`phone`, `street`, `city`, `zip` optional.
-→ `201`
-```json
-{ "id": 17, "email": "max@example.com", "role": "bewerber" }
-```
-Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort < 8 Zeichen / PLZ nicht 5 Ziffern · `409` E-Mail existiert
+`phone`, `street`, `city`, `zip` optional. Passwort: mind. 8 Zeichen, Groß- und Kleinbuchstabe, Ziffer, Sonderzeichen, max. 72 Byte.
+→ `201` `{ "user": { ... }, "csrf_token": "..." }`
+Fehler: `400` Pflichtfeld fehlt / E-Mail ungültig / Passwort zu schwach / PLZ nicht 5 Ziffern · `409` E-Mail existiert
 
 ### POST `/api/auth/login`
 Zugriff: öffentlich
 ```json
 { "email": "anna.schulz@example.com", "password": "test1234" }
 ```
-→ `200`
-```json
-{ "user": { "id": 3, "email": "anna.schulz@example.com", "role": "paechter",
-            "first_name": "Anna", "last_name": "Schulz" },
-  "csrf_token": "a1b2c3..." }
-```
-Fehler: `400` Feld fehlt · `401` E-Mail oder Passwort falsch (immer dieselbe Meldung) · `429` 5 Fehlversuche in 15 Min.
+→ `200` `{ "user": { ... }, "csrf_token": "..." }` (neue Session-ID, neuer CSRF-Token)
+Fehler: `400` Feld fehlt · `401` E-Mail oder Passwort falsch (immer dieselbe Meldung) · `403` Konto gesperrt (erst nach korrektem Passwort) · `429` 5 Fehlversuche je E-Mail bzw. 20 je IP in 15 Min.
 
 ### POST `/api/auth/logout`
-Zugriff: eingeloggt → `200` `{ "ok": true }`
+Zugriff: angemeldet → `200` `{ "ok": true }`. Danach holt das Frontend über `GET /api/auth/me` einen neuen CSRF-Token.
 
-### GET `/api/auth/me`
-Zugriff: eingeloggt. Wird beim Laden der App aufgerufen (`AuthContext`).
-→ `200` gleiches Format wie Login · Fehler: `401`
+### POST `/api/auth/regeln`
+Zugriff: angemeldet. Gartenordnung bestätigen (`users.rules_accepted_at`, nur beim ersten Mal gesetzt). Kein Body.
+→ `200` `{ "user": { ... } }`. Pächter ohne Bestätigung leitet das Frontend auf `/regeln` um.
 
 ---
 
@@ -245,11 +116,15 @@ Zugriff: eingeloggt
 ```json
 { "old_password": "test1234", "new_password": "neuesPasswort1" }
 ```
-→ `200` `{ "ok": true }` · Fehler: `400` neues Passwort < 8 Zeichen · `401` altes Passwort falsch
+Neues Passwort: mind. 8 Zeichen, Groß- und Kleinbuchstabe, Ziffer, Sonderzeichen, max. 72 Byte, ungleich dem alten.
+Die Session-ID wird erneuert, der Benutzer bleibt angemeldet.
+→ `200` `{ "ok": true }` · Fehler: `400` Regeln verletzt **oder altes Passwort falsch** (bewusst nicht `401`, sonst würde das Frontend abmelden) · `429` zu viele falsche alte Passwörter
 
 ---
 
 ## 3. Parzellen
+
+Parzellen werden über `schema.sql` / `seed.sql` angelegt; die API liest sie und erlaubt dem Vorstand Änderungen an Ausstattung und Status.
 
 ### GET `/api/parcels`
 Zugriff: öffentlich (Karte). Optional `?status=frei`, `?full=true`.
@@ -275,19 +150,7 @@ Eingeloggt zusätzlich: `"is_mine": true` (eigene Parzelle auf der Karte hervorh
 Mit `full=true` zusätzlich: `"tenant": { "user_id": 1, "name": "Klaus Meier" }` (oder `null`).
 Namen anderer Pächter sieht ein Pächter nicht (DSGVO, Datensparsamkeit).
 
-PHP-Skizze (`handlers/parcels/list.php`):
-```php
-$user = currentUser();               // null für Gäste
-$full = ($_GET['full'] ?? '') === 'true';
-if ($full) requireRole('vorstand');  // 401 / 403, Skript endet hier
 
-foreach ($rows as &$p) {
-    if ($user) $p['is_mine'] = $p['tenant_id'] == $user['id'];
-    if ($full) $p['tenant'] = $p['tenant_id']
-        ? ['user_id' => $p['tenant_id'], 'name' => $p['tenant_name']] : null;
-    unset($p['tenant_id'], $p['tenant_name']);
-}
-```
 
 ### GET `/api/parcels/12`
 Zugriff: öffentlich; mit `?full=true` nur `vorstand` (gleiche Regel wie oben)
@@ -301,14 +164,6 @@ Zugriff: öffentlich; mit `?full=true` nur `vorstand` (gleiche Regel wie oben)
 ```
 `current_lease` und `history` nur mit `full=true`. Fehler: `401` · `403` · `404`
 
-### POST `/api/parcels`
-Zugriff: `vorstand`
-```json
-{ "number": "17", "size_m2": 280, "has_water": true, "has_power": false, "has_hut": false,
-  "svg_path": "M429 10 h50 v90 h-50 z" }
-```
-Status ist immer `frei`. → `201` neue Parzelle · Fehler: `400` · `403` · `409` Nummer existiert
-
 ### PUT `/api/parcels/6`
 Zugriff: `vorstand`. Ändert Größe, Ausstattung und Status (Nummer und Lageplan bleiben).
 ```json
@@ -320,53 +175,21 @@ einer angelegt; die Nummer ist die höchste vorhandene + 1 (`W-1017`, `S-2017`; 
 → `200` Parzelle plus `"new_meters": [ { "type": "wasser", "number": "W-1017" } ]` (leer, wenn nichts angelegt wurde)
 Fehler: `400` · `403` · `404` · `409` `has_tenant` / `no_tenant`
 
-### DELETE `/api/parcels/17`
-Zugriff: `vorstand` → `200` `{ "ok": true }`
-Fehler: `403` · `404` · `409` Parzelle hat Pachtverträge (FK `RESTRICT`)
+### POST `/api/parcels/{id}/notifications`
+Zugriff: `vorstand`. Benachrichtigung an den aktuellen Pächter der Parzelle.
+```json
+{ "type": "hinweis", "title": "Hecke schneiden", "body": "Bitte bis Ende November." }
+```
+`type`: `info` · `hinweis` · `zahlung` · `termin` · `dringend`; Titel max. 150, Text max. 2000 Zeichen (optional).
+→ `201` `{ "id": 12, "type": "hinweis", "recipient": "Anna Schulz" }` · Fehler: `400` · `403` · `404` Parzelle · `409` `no_tenant`
 
-### POST `/api/parcels/12/release`
-Zugriff: `vorstand`. Gekündigte Parzelle nach Vertragsende wieder freigeben. Kein Body.
-`parcels.status = 'frei'`; hat der Ex-Pächter keinen anderen aktiven Vertrag → Rolle `bewerber`.
-→ `200` Parzelle · Fehler: `403` · `404` · `409` Vertrag läuft noch (`end_date` > heute)
+### GET `/api/parcels/{id}/arbeitsstunden` · PUT `/api/parcels/{id}/arbeitsstunden`
+Zugriff: `vorstand`. Pflichtstunden des aktuellen Pächters im laufenden Jahr. PUT-Body `{ "hours": 4.5 }` (0–999) **setzt** die Summe.
+→ `200` `{ "year": 2026, "hours": 4.5, "required": 10 }` · Fehler: `400` · `403` · `404` Parzelle ohne Pächter
 
 ---
 
-## 4. Pachtverträge
-
-### GET `/api/leases/my`
-Zugriff: eingeloggt. Eigene Verträge, aktuelle zuerst.
-→ `200`
-```json
-[ { "id": 5, "parcel_id": 5, "parcel_number": "5", "start_date": "2021-03-01", "end_date": null },
-  { "id": 15, "parcel_id": 15, "parcel_number": "15", "start_date": "2019-01-01", "end_date": "2021-02-28" } ]
-```
-Bewerber bekommt `[]`.
-
-### GET `/api/leases`
-Zugriff: `vorstand`. Filter optional: `?parcel_id=12`, `?user_id=5`, `?active=true`.
-→ `200` Liste wie oben + `user_id`, `name`
-
-### POST `/api/leases`
-Zugriff: `vorstand`. Parzelle an Bewerber/Pächter vergeben.
-```json
-{ "parcel_id": 6, "user_id": 14, "start_date": "2027-01-01" }
-```
-In **einer Transaktion**: Vertrag anlegen → `parcels.status = 'verpachtet'` → falls `bewerber`, Rolle auf `paechter`.
-→ `201` Vertrag
-Fehler: `400` · `403` · `404` Parzelle/Benutzer fehlt · `409` Parzelle nicht `frei` · `409` Benutzer hat schon einen aktiven Vertrag
-
-### PUT `/api/leases/13/terminate`
-Zugriff: `vorstand` für jeden Vertrag, `paechter` **nur für den eigenen**.
-```json
-{ "end_date": "2026-12-31" }
-```
-Setzt `end_date` und `parcels.status = 'gekündigt'`.
-→ `200` Vertrag
-Fehler: `400` `end_date` ≤ `start_date` · `403` fremder Vertrag (**Demo in Präsentation**) · `404` · `409` schon gekündigt
-
----
-
-## 5. Mitglieder (Verwaltung)
+## 4. Mitglieder (Verwaltung)
 
 Alle Routen: nur `vorstand` (sonst `401` / `403`). Migration: `database/migrations/2026-12-03-users-blocked.sql` (`users.blocked_at`).
 
@@ -393,7 +216,7 @@ eine offene Sitzung endet mit der nächsten Anfrage (`401`).
 
 ---
 
-## 6. Warteliste und Parzellenangebote
+## 5. Warteliste und Parzellenangebote
 
 Ablauf: Vorstand **bietet** einem wartenden Bewerber eine freie Parzelle an → der Bewerber **nimmt an** oder **lehnt ab**.
 Status eines Eintrags (`waitlist.status`): `wartend` → `angeboten` → `angenommen` | `abgelehnt` (außerdem `zurueckgezogen`).
@@ -451,7 +274,7 @@ Zugriff: nur der Bewerber, dem das Angebot gehört. Kein Body. Eintrag → `abge
 
 ---
 
-## 7. Rechnungen
+## 6. Rechnungen
 
 Migration: `database/migrations/2026-12-03-invoices-paid-at.sql` (`invoices.paid_at`).
 
@@ -473,7 +296,7 @@ Zugriff: `vorstand`, beliebige Rechnung; `?download=1` als Anhang. · `403` · `
 
 ---
 
-## 8. Abrechnung
+## 7. Abrechnung
 
 Zugriff: nur `vorstand`. Positionen je Parzelle mit laufendem Pachtvertrag:
 Pacht (Größe × `tarif.pacht_pro_m2`), Mitgliedsbeitrag, Wasser und Strom (Verbrauch × Tarif).
@@ -505,7 +328,7 @@ Fehler: `400` · `403` · `409` `nothing_to_bill` (nichts bereit; bei `parcel_id
 
 ---
 
-## 9. Schwarzes Brett (Pinnwand)
+## 8. Schwarzes Brett (Pinnwand)
 
 Beitrag in allen Antworten:
 ```json
@@ -532,44 +355,108 @@ Löscht der Vorstand einen **fremden** Beitrag, bekommt der Autor in derselben T
 
 ---
 
+## 9. Mein Garten (Pächter)
+
+Alle Routen: `paechter` oder `vorstand` (Gast `401`, Bewerber `403`). Es werden immer nur **eigene** Daten geliefert.
+
+### GET `/api/mein-garten/zaehler`
+Eingebaute Zähler der Parzellen mit laufendem Pachtvertrag, mit allen Ständen (älteste zuerst).
+→ `200` `[ { "id": 4, "type": "wasser", "number": "W-1004", "parcel_number": "4", "readings": [ { "id": 9, "read_at": "2026-03-01", "value": 812.5 } ] } ]`
+
+### POST `/api/mein-garten/zaehler/{id}/readings`
+Body `{ "value": 830.2 }`. Ein Stand pro Zähler und Tag (erneute Eingabe am selben Tag überschreibt).
+→ `201` der Zähler wie oben · Fehler: `400` kein/negativer Wert oder kleiner als der letzte Stand vor heute · `404` fremder oder unbekannter Zähler
+
+### GET `/api/mein-garten/rechnungen` · GET `/api/mein-garten/rechnungen/{id}`
+Eigene Rechnungen mit Positionen, Summe und Bankverbindung des Vereins (`payment`). Fremde Rechnungen → `404`.
+
+### GET `/api/mein-garten/rechnungen/{id}/pdf`
+PDF der eigenen Rechnung; `?download=1` als Anhang. Fehler: `404`
+
+### GET `/api/mein-garten/arbeitsstunden`
+→ `200` `{ "year": 2026, "hours": 6, "required": 10 }`
+
+---
+
+## 10. Benachrichtigungen
+
+Zugriff: angemeldet (alle Rollen, auch Bewerber). Nur eigene Einträge.
+
+### GET `/api/mein-garten/benachrichtigungen`
+→ `200` `{ "reminders": [ { title, body, link, urgent } ], "notifications": [ { id, type, title, body, link, read_at, created_at } ] }`
+`reminders` werden berechnet (bald fällige Rechnungen, eigene Gerätebuchungen, Arbeitseinsätze), `notifications` kommen aus der Tabelle (max. 50, neueste zuerst).
+
+### PUT `/api/mein-garten/benachrichtigungen/{id}/read` · PUT `/api/mein-garten/benachrichtigungen/read`
+Eine bzw. alle eigenen als gelesen markieren. → `200` `null` · Fehler: `404` fremde oder unbekannte Benachrichtigung
+
+---
+
+## 11. Geräteverleih
+
+Zugriff: `paechter` oder `vorstand`. Jede Änderung liefert die aktuelle Geräteliste zurück.
+
+Gerät: `{ "id": 1, "name": "Rasenmäher", "description": "…", "bookings": [ { "id": 3, "starts_on": "2026-12-08", "ends_on": "2026-12-09", "mine": true } ] }`
+(`user_name` an der Buchung nur für den Vorstand)
+
+| Methode | URL | Zugriff | Hinweise |
+|---|---|---|---|
+| GET | `/api/geraete` | pächter, vorstand | laufende und künftige Buchungen |
+| POST | `/api/geraete/{id}/buchungen` | pächter, vorstand | `{ "starts_on", "ends_on" }`, nicht in der Vergangenheit, max. 14 Tage; `409` überschneidet sich; `404` Gerät |
+| DELETE | `/api/geraete/buchungen/{id}` | eigene Buchung (Vorstand: jede) | nur nicht vergangene; sonst `404` |
+| POST | `/api/geraete` | vorstand | `{ "name" (max. 100), "description" (max. 1000, optional) }` → `201` |
+| DELETE | `/api/geraete/{id}` | vorstand | Gerät ausmustern, künftige Buchungen entfallen |
+
+---
+
 ## Übersicht
 
 | Methode | URL | Zugriff |
 |---|---|---|
+| GET | /api/health | öffentlich |
+| GET | /api/auth/me | öffentlich |
 | POST | /api/auth/register | öffentlich |
 | POST | /api/auth/login | öffentlich |
-| POST | /api/auth/logout | eingeloggt |
-| GET | /api/auth/me | eingeloggt |
-| GET | /api/profile | eingeloggt |
-| PUT | /api/profile | eingeloggt |
-| PUT | /api/profile/password | eingeloggt |
+| POST | /api/auth/logout | angemeldet |
+| POST | /api/auth/regeln | angemeldet |
+| GET | /api/profile | angemeldet |
+| PUT | /api/profile | angemeldet |
+| PUT | /api/profile/password | angemeldet |
 | GET | /api/parcels | öffentlich; `?full=true` nur vorstand |
 | GET | /api/parcels/{id} | öffentlich; `?full=true` nur vorstand |
-| POST | /api/parcels | vorstand |
 | PUT | /api/parcels/{id} | vorstand |
-| DELETE | /api/parcels/{id} | vorstand |
-| POST | /api/parcels/{id}/release | vorstand |
-| GET | /api/leases/my | eingeloggt |
-| GET | /api/leases | vorstand |
-| POST | /api/leases | vorstand |
-| PUT | /api/leases/{id}/terminate | vorstand / eigener Pächter |
+| POST | /api/parcels/{id}/notifications | vorstand |
+| GET | /api/parcels/{id}/arbeitsstunden | vorstand |
+| PUT | /api/parcels/{id}/arbeitsstunden | vorstand |
 | GET | /api/waitlist | vorstand |
 | POST | /api/waitlist/{id}/offer | vorstand |
-| POST | /api/waitlist | bewerber |
-| GET | /api/waitlist/my | eingeloggt |
-| POST | /api/waitlist/{id}/withdraw | eingeloggt (eigener Eintrag) |
-| POST | /api/waitlist/{id}/accept | eingeloggt (eigenes Angebot) |
-| POST | /api/waitlist/{id}/decline | eingeloggt (eigenes Angebot) |
-| GET | /api/mein-garten/rechnungen/{id}/pdf | pächter (eigene) |
+| POST | /api/waitlist | angemeldet (nur bewerber sinnvoll, sonst 403/409) |
+| GET | /api/waitlist/my | angemeldet |
+| POST | /api/waitlist/{id}/withdraw | angemeldet (eigener Eintrag) |
+| POST | /api/waitlist/{id}/accept | angemeldet (eigenes Angebot) |
+| POST | /api/waitlist/{id}/decline | angemeldet (eigenes Angebot) |
+| GET | /api/mein-garten/zaehler | pächter, vorstand (eigene) |
+| POST | /api/mein-garten/zaehler/{id}/readings | pächter, vorstand (eigene) |
+| GET | /api/mein-garten/rechnungen | pächter, vorstand (eigene) |
+| GET | /api/mein-garten/rechnungen/{id} | pächter, vorstand (eigene) |
+| GET | /api/mein-garten/rechnungen/{id}/pdf | pächter, vorstand (eigene) |
+| GET | /api/mein-garten/arbeitsstunden | pächter, vorstand (eigene) |
+| GET | /api/mein-garten/benachrichtigungen | angemeldet (eigene) |
+| PUT | /api/mein-garten/benachrichtigungen/{id}/read | angemeldet (eigene) |
+| PUT | /api/mein-garten/benachrichtigungen/read | angemeldet (eigene) |
+| GET | /api/geraete | pächter, vorstand |
+| POST | /api/geraete | vorstand |
+| DELETE | /api/geraete/{id} | vorstand |
+| POST | /api/geraete/{id}/buchungen | pächter, vorstand |
+| DELETE | /api/geraete/buchungen/{id} | eigene Buchung / vorstand |
+| GET | /api/admin/users | vorstand |
+| PUT | /api/admin/users/{id}/role | vorstand |
+| POST | /api/admin/users/{id}/block | vorstand |
+| POST | /api/admin/users/{id}/unblock | vorstand |
 | GET | /api/admin/invoices | vorstand |
 | PUT | /api/admin/invoices/{id}/status | vorstand |
 | GET | /api/admin/invoices/{id}/pdf | vorstand |
 | GET | /api/admin/billing | vorstand |
 | POST | /api/admin/billing | vorstand |
-| GET | /api/admin/users | vorstand |
-| PUT | /api/admin/users/{id}/role | vorstand |
-| POST | /api/admin/users/{id}/block | vorstand |
-| POST | /api/admin/users/{id}/unblock | vorstand |
 | GET | /api/posts | öffentlich |
 | GET | /api/posts/{id} | öffentlich |
 | POST | /api/posts | pächter, vorstand |

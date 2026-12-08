@@ -8,6 +8,7 @@ const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+/** Balkendiagramm (Chart.js) des Jahresverbrauchs eines Zählers. */
 export default function ConsumptionChart({ points, unit, label }) {
     if (points.length === 0) {
         return <p className="chart__empty">Noch zu wenige Zählerstände für ein Diagramm.</p>;

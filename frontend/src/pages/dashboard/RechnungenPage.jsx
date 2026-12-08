@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EllipsisVertical, FileDown, Printer } from 'lucide-react';
-import { getInvoices, invoicePdfUrl } from '../../api/api.js';
-import { useApi } from '../../hooks/useApi.js';
+import { getInvoices, invoicePdfUrl } from '@/api/api.js';
+import { useApi } from '@/hooks/useApi.js';
 import ModalLayout from '@/components/ui/ModalLayout.jsx';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 
@@ -157,9 +157,9 @@ function InvoiceCard({ invoice }) {
     );
 }
 
+/** Alle Rechnungen des angemeldeten Pächters mit Positionen, Zahlungsdaten und PDF-Links. */
 export default function RechnungenPage() {
     const { data: invoices = [], loading, error } = useApi(getInvoices);
-    console.log('Error: ' + error);
     return (
         <>
             <DashboardPageHeader title="Rechnungen" subtitle="Deine Rechnungen zum Ansehen, Drucken und als PDF." />

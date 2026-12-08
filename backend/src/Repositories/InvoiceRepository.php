@@ -71,6 +71,7 @@ final class InvoiceRepository
         return $this->withItems($rows)[0] ?? null;
     }
 
+    /** Status setzen (offen / bezahlt / storniert); paid_at nur bei "bezahlt", sonst null. */
     public function setStatus(int $id, string $status, ?string $paidAt): void
     {
         $this->db->execute(

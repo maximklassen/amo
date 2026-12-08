@@ -18,6 +18,7 @@ final class Csrf
     {
     }
 
+    /** Aktueller Token der Session; wird beim ersten Aufruf erzeugt. */
     public function token(): string
     {
         $token = $this->session->get(self::KEY);
@@ -38,6 +39,7 @@ final class Csrf
         return $token;
     }
 
+    /** Stimmt der mitgeschickte Header-Wert mit dem Token der Session überein? */
     public function isValid(?string $given): bool
     {
         // hash_equals vergleicht in konstanter Zeit (kein Rückschluss über Zeitmessung)

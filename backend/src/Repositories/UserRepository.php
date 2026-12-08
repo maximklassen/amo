@@ -12,6 +12,9 @@ use App\Database\Connection;
  */
 final class UserRepository
 {
+    /** Alle Rollen (gleiche Werte wie die ENUM-Spalte users.role) */
+    public const ROLES = ['bewerber', 'paechter', 'vorstand'];
+
     public function __construct(private readonly Connection $db)
     {
     }
@@ -46,6 +49,7 @@ final class UserRepository
         );
     }
 
+    /** Gibt es schon ein Konto mit dieser E-Mail-Adresse? */
     public function emailExists(string $email): bool
     {
         return $this->db->scalar('SELECT COUNT(*) FROM users WHERE email = :email', ['email' => $email]) > 0;
@@ -112,6 +116,7 @@ final class UserRepository
         $this->db->execute("UPDATE users SET role = 'paechter' WHERE id = :id AND role = 'bewerber'", ['id' => $id]);
     }
 
+    /** Neuen bcrypt-Hash speichern (Passwortwechsel oder Rehash beim Login). */
     public function updatePasswordHash(int $id, string $passwordHash): void
     {
         $this->db->execute(
@@ -120,7 +125,6 @@ final class UserRepository
         );
     }
 
-    public const ROLES = ['bewerber', 'paechter', 'vorstand'];
 
     /**
      * Alle Mitglieder für die Verwaltung (ohne Passwort-Hash).
@@ -170,11 +174,13 @@ final class UserRepository
         );
     }
 
+    /** Rolle setzen (Prüfung, ob der Wechsel erlaubt ist, macht der Controller). */
     public function setRole(int $id, string $role): void
     {
         $this->db->execute('UPDATE users SET role = :role WHERE id = :id', ['role' => $role, 'id' => $id]);
     }
 
+    /** Gartenordnung als bestätigt markieren; ein vorhandener Zeitpunkt bleibt erhalten. */
     public function acceptRules(int $id): void
     {
         $this->db->execute(
@@ -189,6 +195,7 @@ final class UserRepository
         $this->db->execute('UPDATE users SET blocked_at = :b WHERE id = :id', ['b' => $blockedAt, 'id' => $id]);
     }
 
+    /** Hat der Benutzer heute einen laufenden Pachtvertrag (ohne Ende oder Ende heute/später)? */
     public function hasActiveLease(int $userId, string $today): bool
     {
         return (int) $this->db->scalar(

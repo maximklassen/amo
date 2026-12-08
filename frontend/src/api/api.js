@@ -1,10 +1,26 @@
+/**
+ * Zentrale Schnittstelle zum Backend (JSON-API unter /api).
+ *
+ * - Jede Antwort hat die Hülle { statuscode, error, message, response }; request() packt sie aus
+ *   und liefert nur "response" bzw. wirft einen ApiError mit der Meldung des Servers.
+ * - Das Session-Cookie wird automatisch mitgeschickt (credentials: 'include').
+ * - Der CSRF-Token (von auth/me, login, register) liegt im sessionStorage und geht bei jeder
+ *   Anfrage im Header "X-CSRF-Token" mit; das Backend prüft ihn bei POST/PUT/PATCH/DELETE.
+ */
+
 // Basisadresse der API. Ein relativer Wert wie "api/" würde vom aktuellen Pfad aus aufgelöst
 // (auf /mein-garten/rechnungen ergäbe das /mein-garten/api/...), daher immer absolut machen.
 const RAW_API_URL = import.meta.env.VITE_API_URL || '/api/';
 const BASE_URL = (/^(https?:)?\/\//.test(RAW_API_URL) || RAW_API_URL.startsWith('/') ? RAW_API_URL : '/' + RAW_API_URL)
     .replace(/\/?$/, '/');
 
-export class ApiError extends Error{
+const CSRF_KEY = 'csrf';
+
+// Bei diesen Endpunkten bedeutet 401 "Zugangsdaten falsch" und nicht "Sitzung abgelaufen":
+// die Meldung soll im Formular erscheinen, statt zur Login-Seite umzuleiten.
+const NO_REDIRECT_ON_401 = ['auth/login'];
+
+export class ApiError extends Error {
     // errors: Fehlermeldungen je Eingabefeld bei Validierungsfehlern (400), z. B. { zip: 'Bitte 5 Ziffern angeben' }
     constructor(message, status, errors = {}) {
         super(message);
@@ -13,24 +29,25 @@ export class ApiError extends Error{
     }
 }
 
-
-async function request(endpoint, {body, headers, ...rest} = {}) {
-    
+/**
+ * Führt eine Anfrage aus und liefert den Inhalt von "response".
+ * @throws {ApiError} wenn der Server einen Fehler meldet oder keine gültige JSON-Antwort kommt
+ */
+async function request(endpoint, { body, headers, ...rest } = {}) {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
-
         ...rest,
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-Token': sessionStorage.getItem('csrf') ?? '',
+            'X-CSRF-Token': sessionStorage.getItem(CSRF_KEY) ?? '',
             ...headers,
         },
         credentials: 'include',
         body: body ? JSON.stringify(body) : undefined,
     });
 
-    // Session abgelaufen oder nicht autorisiert
-    if (response.status === 401) {
-        sessionStorage.removeItem('csrf');
+    // Sitzung abgelaufen oder nicht angemeldet: Token verwerfen und zur Anmeldung
+    if (response.status === 401 && !NO_REDIRECT_ON_401.includes(endpoint)) {
+        sessionStorage.removeItem(CSRF_KEY);
         window.location.href = '/login';
         return;
     }
@@ -38,15 +55,14 @@ async function request(endpoint, {body, headers, ...rest} = {}) {
     let data;
     try {
         data = await response.json();
-    }
-    catch (error) {
+    } catch {
         throw new ApiError('Serverfehler', response.status);
     }
 
     if (data.error) {
         throw new ApiError(data.message, data.statuscode, data.response?.errors ?? {});
     }
-    
+
     return data.response;
 }
 
@@ -60,63 +76,61 @@ function query(params = {}) {
     return search ? '?' + search : '';
 }
 
-const get = (path) => request(path, {method: 'GET'});
-const post = (path, body) => request(path, {method: 'POST', body});
-const put = (path, body) => request(path, {method: 'PUT', body});
-const del = (path, body) => request(path, {method: 'DELETE', body});
+const get = (path) => request(path, { method: 'GET' });
+const post = (path, body) => request(path, { method: 'POST', body });
+const put = (path, body) => request(path, { method: 'PUT', body });
+const del = (path, body) => request(path, { method: 'DELETE', body });
 
-
-//Auth
+// Auth: nach me/login/register wird der neue CSRF-Token gespeichert
 
 export async function me() {
     const data = await get('auth/me');
-    sessionStorage.setItem('csrf', data.csrf_token);
+    sessionStorage.setItem(CSRF_KEY, data.csrf_token);
     return data.user;
 }
 
 export async function register(userData) {
     const data = await post('auth/register', userData);
-    sessionStorage.setItem('csrf', data.csrf_token);
+    sessionStorage.setItem(CSRF_KEY, data.csrf_token);
     return data.user;
 }
 
 export async function login(userData) {
     const data = await post('auth/login', userData);
-    sessionStorage.setItem('csrf', data.csrf_token);
+    sessionStorage.setItem(CSRF_KEY, data.csrf_token);
     return data.user;
 }
 
+// Gartenordnung bestätigen → { user } mit gesetztem rules_accepted_at
 export const acceptRules = () => post('auth/regeln');
 
+// Abmelden; danach neuen CSRF-Token für die Gast-Sitzung holen
 export async function logout() {
     await post('auth/logout');
-    sessionStorage.removeItem('csrf');
+    sessionStorage.removeItem(CSRF_KEY);
     await me();
 }
 
-//Profil
+// Profil
 
 export const getProfile = () => get('profile');
 export const updateProfile = (profileData) => put('profile', profileData);
 export const changePassword = (oldPassword, newPassword) =>
     put('profile/password', { old_password: oldPassword, new_password: newPassword });
 
-//Parzellen
+// Parzellen
 
 // params: { status: 'frei', full: true }
 export const getParcels = (params) => get('parcels' + query(params));
 export const getParcel = (id, params) => get(`parcels/${id}` + query(params));
-export const createParcel = (parcelData) => post('parcels', parcelData);
 export const updateParcel = (id, parcelData) => put(`parcels/${id}`, parcelData);
-export const deleteParcel = (id) => del(`parcels/${id}`);
 // Vorstand: Benachrichtigung an den Pächter der Parzelle. data: { type, title, body? }
 export const sendParcelNotification = (parcelId, data) => post(`parcels/${parcelId}/notifications`, data);
 // Pflichtstunden des Pächters im laufenden Jahr: { year, hours, required }
 export const getParcelWorkHours = (parcelId) => get(`parcels/${parcelId}/arbeitsstunden`);
 export const setParcelWorkHours = (parcelId, hours) => put(`parcels/${parcelId}/arbeitsstunden`, { hours });
-export const releaseParcel = (id) => post(`parcels/${id}/release`);
 
-//Warteliste
+// Warteliste
 
 export const getWaitlist = (params) => get('waitlist' + query(params));                       // Vorstand: alle Einträge
 export const getMyWaitlistEntry = () => get('waitlist/my');                                   // eigener (jüngster) Eintrag oder null
@@ -127,15 +141,7 @@ export const offerParcel = (id, parcelId) => post(`waitlist/${id}/offer`, { parc
 export const acceptOffer = (id) => post(`waitlist/${id}/accept`);                             // -> { lease, parcel, user }
 export const declineOffer = (id) => post(`waitlist/${id}/decline`);
 
-//Pachtverträge
-
-export const getMyLeases = () => get('leases/my');
-// params: { parcel_id: 12, user_id: 5, active: true }
-export const getLeases = (params) => get('leases' + query(params));
-export const createLease = (leaseData) => post('leases', leaseData);
-export const terminateLease = (id, endDate) => put(`leases/${id}/terminate`, { end_date: endDate });
-
-//Mitglieder
+// Mitglieder
 
 // Vorstand: Mitgliederverwaltung. params: { search: 'schulz', role: 'bewerber', blocked: true }
 export const getUsers = (params) => get('admin/users' + query(params));
@@ -143,8 +149,7 @@ export const changeUserRole = (id, role) => put(`admin/users/${id}/role`, { role
 export const blockUser = (id) => post(`admin/users/${id}/block`);
 export const unblockUser = (id) => post(`admin/users/${id}/unblock`);
 
-//Zähler
-
+// Zähler und Rechnungen (Pächter)
 
 export const getMyMeters = () => get('mein-garten/zaehler');
 export const addMeterReading = (meterId, value) =>
@@ -171,8 +176,10 @@ export const getBillingPreview = (params) => get('admin/billing' + query(params)
 // Legt alle Rechnungen im Zustand "bereit" an (eine Transaktion). body: { year, parcel_id (optional) }
 export const createBilling = (body) => post('admin/billing', body);
 
+// Arbeitsstunden → { year, hours, required }
 export const getMyWorkHours = () => get('mein-garten/arbeitsstunden');
 
+// Benachrichtigungen → { reminders: [...], notifications: [...] }
 export const getNotifications = () => get('mein-garten/benachrichtigungen');
 export const readNotification = (id) => put(`mein-garten/benachrichtigungen/${id}/read`);
 export const readAllNotifications = () => put('mein-garten/benachrichtigungen/read');

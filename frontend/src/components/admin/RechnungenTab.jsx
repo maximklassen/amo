@@ -16,6 +16,7 @@ const dateFormat = new Intl.DateTimeFormat('de-DE');
 const moneyFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const formatDate = (date) => dateFormat.format(new Date(date));
 
+/** Status einer Rechnung als farbiges Badge (überfällige offene Rechnungen werden hervorgehoben). */
 function StatusBadge({ invoice }) {
     if (invoice.overdue) return <span className={`${styles.badge} ${styles.badgeBlocked}`}>Überfällig</span>;
     if (invoice.status === 'bezahlt') return <span className={`${styles.badge} ${styles.badgeActive}`}>Bezahlt</span>;

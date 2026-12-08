@@ -164,6 +164,9 @@ export default function RegisterForm({ onClose }) {
             !/[^\p{L}\d]/u.test(formData.passwort)
         )
             newErrors.passwort = PASSWORT_REGEL;
+        // Das Wiederholungsfeld hatte bisher keine Prüfung: beide Eingaben müssen übereinstimmen
+        if (formData.passwort && formData.passwortWiederholen !== formData.passwort)
+            newErrors.passwortWiederholen = "Die Passwörter stimmen nicht überein.";
         if (!formData.datenschutz)
             newErrors.datenschutz = "Bitte Datenschutz akzeptieren.";
         setErrors(newErrors);
@@ -180,11 +183,8 @@ export default function RegisterForm({ onClose }) {
         e.preventDefault();
         if (!validateStepTwo()) return;
 
-        console.log("Submit fired");
-
         try {
             setServerError("");
-            console.log("Sending data:", formData);
             await register({
                 email: formData.email,
                 password: formData.passwort,
@@ -198,7 +198,7 @@ export default function RegisterForm({ onClose }) {
             closeModal();
             navigate("/dashboard");
         } catch (err) {
-            console.log("Error:", err);
+            // Meldung des Servers anzeigen (z. B. "E-Mail bereits registriert"), sonst Verbindungsfehler
             if (err instanceof ApiError) {
                 setServerError(err.message);
             } else {
@@ -611,6 +611,13 @@ export default function RegisterForm({ onClose }) {
                                     <span className={styles.fieldError}>
                                         {errors.datenschutz}
                                     </span>
+                                )}
+
+                                {/* Fehlermeldung des Servers (z. B. E-Mail bereits registriert) */}
+                                {serverError && (
+                                    <p className={styles.serverError} role="alert">
+                                        {serverError}
+                                    </p>
                                 )}
 
                                 {/* Buttons */}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { addMeterReading, getMyMeters } from '../../api/api.js';
-import { useApi } from '../../hooks/useApi.js';
+import { addMeterReading, getMyMeters } from '@/api/api.js';
+import { useApi } from '@/hooks/useApi.js';
 import ModalLayout from '@/components/ui/ModalLayout.jsx';
 import DashboardPageHeader from './components/DashboardPageHeader.jsx';
 import ConsumptionChart from './components/ConsumptionChart.jsx';
@@ -9,6 +9,7 @@ import { METER_TYPES, toYearlyConsumption } from './meters.js';
 const dateFormat = new Intl.DateTimeFormat('de-DE');
 const numberFormat = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 
+/** Eingabe eines neuen Zählerstands; am selben Tag überschreibt eine erneute Eingabe den Wert (Backend: Upsert). */
 function ReadingForm({ meter, unit, onSaved }) {
     const [value, setValue] = useState('');
     const [error, setError] = useState('');
@@ -72,6 +73,7 @@ function ReadingForm({ meter, unit, onSaved }) {
     );
 }
 
+/** Tabelle aller bisherigen Zählerstände, neueste zuerst. */
 function HistoryTable({ readings, unit }) {
     if (readings.length === 0) return <p>Noch kein Stand erfasst.</p>;
 
@@ -102,6 +104,7 @@ function HistoryTable({ readings, unit }) {
     );
 }
 
+/** Ein Zähler (Wasser oder Strom): Diagramm, Eingabeformular und Verlauf. */
 function MeterSection({ config, meter, onSaved }) {
     const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -137,6 +140,7 @@ function MeterSection({ config, meter, onSaved }) {
     );
 }
 
+/** Zählerstände der eigenen Parzelle(n) erfassen und den Verbrauch je Jahr ansehen. */
 export default function ZaehlerPage() {
     const { data: meters, setData: setMeters, loading, error } = useApi(getMyMeters);
 

@@ -22,6 +22,7 @@ function validate(form) {
     return errors;
 }
 
+/** Eigene Kontaktdaten ansehen und ändern (PUT /api/profile). E-Mail und Rolle sind nicht änderbar. */
 export default function ProfilPage() {
     const { login: setCurrentUser } = useAuth(); // setzt den Benutzer im AuthContext (z. B. für den Namen im Header)
 

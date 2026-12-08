@@ -7,7 +7,11 @@ import { useNotifications } from '@/hooks/useNotifications.js';
 import { MEMBER_ROLES } from '@/utils/roles.js';
 import styles from './Header.module.css';
 
-export default function Header () {
+/**
+ * Kopfzeile mit Navigation. Die Links hängen von der Rolle ab (Gast, Bewerber, Pächter/Vorstand);
+ * auf schmalen Bildschirmen erscheint dasselbe als ausklappbares Menü.
+ */
+export default function Header() {
   const { user, logout } = useAuth();
   const { count } = useNotifications();
   const navigate = useNavigate();
@@ -207,15 +211,13 @@ export default function Header () {
               <NavLink to="/kontakt"   onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Kontakt</NavLink>
               <div className={styles.mobileDivider} />
               <NavLink to="/login"    onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Anmelden</NavLink>
-              <NavLink to="/register" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Registrieren</NavLink>
+              {/* Registrierung ist ein Modal, keine eigene Seite (eine Route /register gibt es nicht) */}
+              <button onClick={() => { setMenuOpen(false); openRegister(); }} className={styles.mobileLink}>Registrieren</button>
             </>
           ) : (
             <>
               {isMember ? (
                 <>
-              <NavLink to="/dashboard" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Dashboard</NavLink>
-              <NavLink to="/parzellen" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Parzellen</NavLink>
-              <NavLink to="/gemeinschaft" onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Gemeinschaft</NavLink>
               <NavLink to="/dashboard"      onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Dashboard</NavLink>
               <NavLink to="/parzellen"      onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Parzellen</NavLink>
               <NavLink to="/geraete"        onClick={() => setMenuOpen(false)} className={styles.mobileLink}>Geräteverleih</NavLink>

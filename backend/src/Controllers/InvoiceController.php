@@ -14,6 +14,10 @@ use App\Pdf\InvoiceItem;
 use App\Pdf\InvoicePdf;
 use DateTimeImmutable;
 
+/**
+ * Rechnungen des angemeldeten Pächters (Routen unter /api/mein-garten, PaechterMiddleware).
+ * Jeder Zugriff ist auf invoices.user_id = angemeldeter Benutzer beschränkt; fremde Rechnungen ergeben 404.
+ */
 final class InvoiceController
 {
     public function __construct(
@@ -23,16 +27,19 @@ final class InvoiceController
     ) {
     }
 
+    /** GET /api/mein-garten/rechnungen → eigene Rechnungen mit Positionen, neueste zuerst */
     public function getInvoices(Request $request): Response
     {
         return Response::success($this->fetchInvoices($request->attribute('user')['id']));
     }
+
+    /** GET /api/mein-garten/rechnungen/{id} */
     public function getInvoice(Request $request): Response
     {
         return Response::success($this->findInvoice($request));
     }
 
-    /** ?download=1 löst den Speichern-Dialog aus, sonst Anzeige im Browser */
+    /** GET /api/mein-garten/rechnungen/{id}/pdf – ?download=1 löst den Speichern-Dialog aus, sonst Anzeige im Browser */
     public function getInvoicePdf(Request $request): Response
     {
         $invoice = $this->findInvoice($request);
@@ -68,18 +75,31 @@ final class InvoiceController
         return $this->pdf->response($pdf, $request->input('download') === '1');
     }
 
+    /**
+     * Eigene Rechnung aus der URL oder 404.
+     *
+     * @return array<string, mixed>
+     */
     private function findInvoice(Request $request): array
     {
-        $id = (int)$request->param('id');
+        $id = (int) $request->param('id');
         $userId = $request->attribute('user')['id'];
 
         $invoice = $this->fetchInvoices($userId, ' AND i.`id` = :id', ['id' => $id])[0] ?? null;
         if (!$invoice) {
             throw HttpException::notFound();
         }
+
         return $invoice;
     }
 
+    /**
+     * Rechnungen des Benutzers mit Positionen, Summe und Bankverbindung des Vereins.
+     *
+     * @param string               $where  zusätzliche Bedingung (fester SQL-Text aus diesem Controller, nie Benutzereingabe)
+     * @param array<string, mixed> $params Werte für Platzhalter in $where
+     * @return list<array<string, mixed>>
+     */
     private function fetchInvoices(int $userId, string $where = '', array $params = []): array
     {
         $query = 'SELECT i.`id`, i.`number`, i.`year`, i.`issued_at`, i.`due_at`, i.`status`, i.`paid_at`, p.`number` AS parcel_number,';
@@ -90,7 +110,7 @@ final class InvoiceController
         $rows = $this->db->select($query, ['user_id' => $userId] + $params);
 
         // Bankverbindung des Vereins, leer wenn INVOICE_* in .env fehlt
-        $club = (array)$this->config->get('invoice.club', []);
+        $club = (array) $this->config->get('invoice.club', []);
         $payment = [
             'recipient' => $club['name'] ?? '',
             'bank_name' => $club['bank_name'] ?? '',
@@ -117,12 +137,12 @@ final class InvoiceController
                 $invoices[$row['id']]['items'][] = [
                     'id' => $row['item_id'],
                     'description' => $row['description'],
-                    'quantity' => (float)$row['quantity'],
+                    'quantity' => (float) $row['quantity'],
                     'unit' => $row['unit'],
-                    'unit_price' => (float)$row['unit_price'],
-                    'amount' => (float)$row['amount'],
+                    'unit_price' => (float) $row['unit_price'],
+                    'amount' => (float) $row['amount'],
                 ];
-                $invoices[$row['id']]['total'] += (float)$row['amount'];
+                $invoices[$row['id']]['total'] += (float) $row['amount'];
             }
         }
 

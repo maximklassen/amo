@@ -113,11 +113,13 @@ final class WaitlistRepository
         ) > 0;
     }
 
+    /** Eintrag auf "angeboten" setzen und die angebotene Parzelle merken. */
     public function markOffered(int $id, int $parcelId): void
     {
         $this->db->update('waitlist', ['status' => 'angeboten', 'offered_parcel_id' => $parcelId], ['id' => $id]);
     }
 
+    /** Status setzen (wartend, angeboten, angenommen, abgelehnt, zurueckgezogen). */
     public function setStatus(int $id, string $status): void
     {
         $this->db->update('waitlist', ['status' => $status], ['id' => $id]);

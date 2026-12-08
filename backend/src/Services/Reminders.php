@@ -53,6 +53,11 @@ final class Reminders
         }, $rows);
     }
 
+    /**
+     * Offene Rechnungen, die überfällig sind oder in den nächsten DAYS_AHEAD Tagen fällig werden.
+     *
+     * @return list<array{title: string, body: string, link: string, urgent: bool}>
+     */
     private function invoices(int $userId): array
     {
         $rows = $this->db->select(
@@ -75,6 +80,11 @@ final class Reminders
         }, $rows);
     }
 
+    /**
+     * Arbeitseinsätze, zu denen der Benutzer angemeldet ist und die in den nächsten DAYS_AHEAD Tagen beginnen.
+     *
+     * @return list<array{title: string, body: string, link: string, urgent: bool}>
+     */
     private function tasks(int $userId): array
     {
         $rows = $this->db->select(

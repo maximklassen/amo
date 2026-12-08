@@ -1,14 +1,19 @@
 import { createContext, useEffect, useState } from 'react';
-import { me, login as apiLogin, logout as apiLogout, register as apiRegister } from '../api/api';
+import { me, login as apiLogin, logout as apiLogout, register as apiRegister } from '@/api/api.js';
 
 
+/**
+ * Angemeldeter Benutzer für die ganze App.
+ * Beim Start fragt der Provider GET /api/auth/me ab (gültige Session?) und rendert erst danach die App,
+ * damit geschützte Routen nicht kurz zur Login-Seite springen.
+ */
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // Beim Start pruefen ob Session noch aktiv ist
+    // Beim Start prüfen, ob die Session noch aktiv ist
     useEffect(() => {
         me()
             .then(setUser)

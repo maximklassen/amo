@@ -1,6 +1,6 @@
 import { createContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getNotifications, readAllNotifications, readNotification } from '../api/api';
+import { getNotifications, readAllNotifications, readNotification } from '@/api/api.js';
 import { useAuth } from '@/hooks/useAuth.js';
 
 export const NotificationsContext = createContext(null);

@@ -86,6 +86,11 @@ final class AuthController
         return ['ok' => true];
     }
 
+    /**
+     * POST /api/auth/regeln – der angemeldete Benutzer bestätigt die Gartenordnung (users.rules_accepted_at).
+     *
+     * @return array{user: array<string, mixed>|null} der Benutzer mit gesetztem rules_accepted_at
+     */
     public function acceptRules(Request $request): array
     {
         $this->users->acceptRules((int) $request->attribute('user')['id']);

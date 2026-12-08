@@ -1,5 +1,6 @@
 import styles from './LegalPage.module.css';
 
+/** Statisches Impressum (öffentlich). */
 export default function ImpressumPage() {
   return (
     <div className={styles.page}>

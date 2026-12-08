@@ -23,11 +23,14 @@ use App\Http\Middleware\VorstandMiddleware;
 use App\Http\Router;
 
 // Alle API-Routen. Die Datei gibt eine Funktion zurück, die den Router befüllt.
-// Alles unter /api ist durch CsrfMiddleware geschützt (gilt nur für POST, PUT, PATCH, DELETE).
 //
-// Beispiele für geschützte Gruppen (kommen mit den nächsten Funktionen):
-//   $r->group('/mein-garten', [PaechterMiddleware::class], function (Router $r): void { ... });
-//   $r->group('/admin',       [VorstandMiddleware::class], function (Router $r): void { ... });
+// Schutz:
+// - CsrfMiddleware für alles unter /api (greift nur bei POST, PUT, PATCH, DELETE)
+// - AuthMiddleware:      angemeldet (sonst 401)
+// - PaechterMiddleware:  angemeldet + Rolle paechter oder vorstand (sonst 401 / 403)
+// - VorstandMiddleware:  angemeldet + Rolle vorstand (sonst 401 / 403)
+// Rollen-Middleware prüft die Anmeldung selbst mit (erbt von AuthMiddleware), AuthMiddleware davor ist nicht nötig.
+// Ob ein Datensatz dem Benutzer gehört (eigene Rechnung, eigener Beitrag …), prüft der Controller bzw. Service.
 return static function (Router $router): void {
     $router->group('/api', [CsrfMiddleware::class], function (Router $r): void {
         $r->get('/health', [HealthController::class, 'show']);
@@ -66,7 +69,7 @@ return static function (Router $router): void {
         });
 
         // Mitgliederverwaltung (nur Vorstand)
-        $r->group('/admin/users', [AuthMiddleware::class, VorstandMiddleware::class], function (Router $r): void {
+        $r->group('/admin/users', [VorstandMiddleware::class], function (Router $r): void {
             $r->get('', [UserAdminController::class, 'index']);
             $r->put('/{id:\d+}/role', [UserAdminController::class, 'changeRole']);
             $r->post('/{id:\d+}/block', [UserAdminController::class, 'block']);
@@ -74,14 +77,14 @@ return static function (Router $router): void {
         });
 
         // Rechnungsverwaltung (nur Vorstand)
-        $r->group('/admin/invoices', [AuthMiddleware::class, VorstandMiddleware::class], function (Router $r): void {
+        $r->group('/admin/invoices', [VorstandMiddleware::class], function (Router $r): void {
             $r->get('', [InvoiceAdminController::class, 'index']);
             $r->put('/{id:\d+}/status', [InvoiceAdminController::class, 'updateStatus']);
             $r->get('/{id:\d+}/pdf', [InvoiceAdminController::class, 'pdf']);
         });
 
         // Abrechnung: Vorschau und Rechnungen erstellen (nur Vorstand)
-        $r->group('/admin/billing', [AuthMiddleware::class, VorstandMiddleware::class], function (Router $r): void {
+        $r->group('/admin/billing', [VorstandMiddleware::class], function (Router $r): void {
             $r->get('', [BillingController::class, 'preview']);
             $r->post('', [BillingController::class, 'create']);
         });
@@ -89,12 +92,12 @@ return static function (Router $router): void {
         // Parzellen lesen: öffentlich (Karte); full=true wird im Controller gegen die Rolle geprüft
         $r->get('/parcels', [ParcelController::class, 'index']);
         $r->get('/parcels/{id:\d+}', [ParcelController::class, 'show']);
-        $r->put('/parcels/{id:\d+}', [ParcelController::class, 'update'], [AuthMiddleware::class, VorstandMiddleware::class]);
+        $r->put('/parcels/{id:\d+}', [ParcelController::class, 'update'], [VorstandMiddleware::class]);
         // Hinweis des Vorstands an den Pächter einer Parzelle (Eintrag in notifications)
-        $r->post('/parcels/{id:\d+}/notifications', [NotificationController::class, 'createForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
+        $r->post('/parcels/{id:\d+}/notifications', [NotificationController::class, 'createForParcel'], [VorstandMiddleware::class]);
         // Pflichtstunden des Pächters im laufenden Jahr
-        $r->get('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'forParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
-        $r->put('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'setForParcel'], [AuthMiddleware::class, VorstandMiddleware::class]);
+        $r->get('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'forParcel'], [VorstandMiddleware::class]);
+        $r->put('/parcels/{id:\d+}/arbeitsstunden', [WorkHoursController::class, 'setForParcel'], [VorstandMiddleware::class]);
 
         // Warteliste und Parzellenangebote: Vorstand bietet an, der Bewerber nimmt an oder lehnt ab
         $r->group('/waitlist', [AuthMiddleware::class], function (Router $r): void {

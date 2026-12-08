@@ -7,6 +7,8 @@ import Notice from '@/components/shared/Notice/Notice.jsx';
 import styles from './RegelnPage.module.css';
 import { mustAcceptRules } from './rules.js';
 
+// Gartenordnung: öffentlich lesbar. Pächter ohne Bestätigung werden von ProtectedRoute hierher geleitet
+// und müssen die Regeln einmal akzeptieren (POST /api/auth/regeln), danach geht es zur ursprünglichen Seite weiter.
 const SECTIONS = [
     {
         title: '1. Kleingärtnerische Nutzung',
