@@ -60,6 +60,11 @@ export default function ParzellenPage() {
                         <ParzellenDetail parcel={selected} showTenant={isVorstand} onSave={isVorstand ? handleSave : null} />
                     </div>
                 )}
+                <div className={styles.actions} style={{ marginTop: 20 }}>
+                    <a className="btn btn--primary" href='/warteliste'>
+                        Zur Warteliste
+                    </a>
+                </div>
             </div>
         </div>
     );
