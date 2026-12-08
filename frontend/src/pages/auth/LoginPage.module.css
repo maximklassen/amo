@@ -40,3 +40,25 @@
   color: var(--color-text-muted);
   font-style: italic;
 }
+
+.successBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px;
+  background: rgba(45, 106, 79, 0.06);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(45, 106, 79, 0.2);
+}
+
+.successBox h2 {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  color: var(--color-primary);
+}
+
+.successBox p {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}

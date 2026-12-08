@@ -13,6 +13,7 @@ import StartseitePage from "@/pages/public/StartseitePage/StartseitePage.jsx";
 import UeberUnsPage from "@/pages/public/UeberUnsPage.jsx";
 import KontaktPage from "@/pages/public/KontaktPage.jsx";
 import LoginPage from "@/pages/auth/LoginPage.jsx";
+import PasswortVergessenPage from '@/pages/auth/PasswortVergessenPage.jsx';
 import DashboardLayout from "@/pages/dashboard/components/DashboardLayout.jsx";
 import DashboardPage from "@/pages/dashboard/DashboardPage.jsx";
 import ZaehlerPage from "@/pages/dashboard/ZaehlerPage.jsx";
@@ -44,6 +45,7 @@ export default function App() {
                     <Route path="/ueber-uns" element={<UeberUnsPage />} />
                     <Route path="/kontakt" element={<KontaktPage />} />
                     <Route path="/login" element={<LoginPage />} />
+                    <Route path="/passwort-vergessen" element={<PasswortVergessenPage />} />
                     <Route path="/datenschutz" element={<DatenschutzPage />} />
                     <Route path="/impressum"   element={<ImpressumPage />} />
                     <Route path="/regeln" element={<RegelnPage />} />
