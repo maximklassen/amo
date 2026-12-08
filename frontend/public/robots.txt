@@ -1,0 +1,8 @@
+# ParzellenPlaner: nur die Startseite/Anmeldung ist öffentlich,
+# alles hinter der Anmeldung soll nicht indexiert werden.
+User-agent: *
+Allow: /$
+Allow: /llms.txt
+Disallow: /api/
+Disallow: /mein-garten
+Disallow: /admin

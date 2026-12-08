@@ -1,0 +1,26 @@
+# ParzellenPlaner
+
+> Webanwendung zur Verwaltung eines Kleingartenvereins: Parzellen, Pächter, Wartelisten, Zähler, Rechnungen und Arbeitsstunden. Backend: reine PHP-JSON-API (PDO/MySQL, FastRoute). Frontend: React/Vite. Oberfläche und Code-Kommentare sind auf Deutsch.
+
+Die Anwendung ist eine Single-Page-App. Die Daten stehen hinter einer Anmeldung (Sitzungs-Cookie plus CSRF-Header). Öffentlich zugänglich sind nur Anmeldung und Registrierung; fachliche Inhalte sind für Suchmaschinen und Sprachmodelle nicht abrufbar.
+
+## Rollen
+
+- Bewerber: Warteliste, Profil, Parzellenangebote
+- Pächter: eigene Parzelle, Zähler, Rechnungen (PDF), Arbeitsstunden, Benachrichtigungen
+- Vorstand: Mitglieder verwalten, Rollen ändern, Benutzer sperren, Rechnungen verwalten, Jahresabrechnung
+
+## Dokumentation
+
+- [API-Referenz](https://github.com/maximklassen/amo/blob/max/docs/API.md): Endpunkte, Antwortformat, Fehlercodes
+- [Sicherheitskonzept](https://github.com/maximklassen/amo/blob/max/docs/SECURITY.md): Anforderungskatalog S-01 ff., Maßnahmen, Status, offene Punkte
+
+## Technik
+
+- Backend: PHP 8.2+, PDO (MySQL), FastRoute, dompdf für Rechnungs-PDFs, PHPUnit 11
+- Frontend: React, react-router, Vite
+- Antwortformat der API: `{"statuscode","error","message","response"}`
+
+## Optional
+
+- [Quellcode](https://github.com/maximklassen/amo/tree/max): Repository (Branch `max`)

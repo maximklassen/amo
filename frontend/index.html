@@ -3,14 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Favicon in frontend/public/ ablegen -->
-    <link rel="icon" href="/favicon.ico" />
+    <title>ParzellenPlaner – Kleingartenverwaltung</title>
+    <meta
+      name="description"
+      content="ParzellenPlaner: Verwaltung für Kleingartenvereine – Parzellen, Pächter, Warteliste, Zähler, Rechnungen und Arbeitsstunden an einem Ort."
+    />
+    <meta name="theme-color" content="#2f6b4f" />
+    <meta name="color-scheme" content="light" />
+
+    <!-- Link-Vorschau (Messenger, soziale Netzwerke) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:site_name" content="ParzellenPlaner" />
+    <meta property="og:title" content="ParzellenPlaner – Kleingartenverwaltung" />
+    <meta
+      property="og:description"
+      content="Parzellen, Pächter, Warteliste, Zähler, Rechnungen und Arbeitsstunden für den Kleingartenverein."
+    />
+    <meta name="twitter:card" content="summary" />
+
+    <!-- Favicon: frontend/public/favicon.svg -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <!-- Schriften: preconnect nur zu den Hosts, das Stylesheet separat laden -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-    <title>ParzellenPlaner</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap"
+    />
   </head>
   <body>
+    <noscript>ParzellenPlaner benötigt JavaScript, um zu funktionieren.</noscript>
     <!-- Hier mountet React die Anwendung -->
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
